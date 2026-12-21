@@ -758,7 +758,7 @@
 
     .menu-item-row {
       display: grid;
-      grid-template-columns: 1fr 110px 44px;
+      grid-template-columns: auto 1fr 110px 44px;
       gap: 8px;
       align-items: center;
       background: #f8faf9;
@@ -769,7 +769,8 @@
 
     @media (max-width: 540px) {
       .menu-item-row {
-        grid-template-columns: 1fr 95px 44px;
+        grid-template-columns: auto 1fr 90px 40px;
+        gap: 6px;
       }
     }
 
@@ -1292,6 +1293,13 @@
         </div>
 
         <div class="match-builder" style="margin-bottom: 10px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <span class="meta-label" style="margin-bottom:0;">性別絞り込み：</span>
+            <div class="grade-filters" id="lineupGenderFilters">
+              <button type="button" class="filter-pill active" data-gender="男子" onclick="setLineupGenderFilter('男子')">男子</button>
+              <button type="button" class="filter-pill" data-gender="女子" onclick="setLineupGenderFilter('女子')">女子</button>
+            </div>
+          </div>
           <div class="pair-row-2col" style="margin-bottom: 10px;">
             <div>
               <span class="meta-label">後衛（左）</span>
@@ -1560,6 +1568,7 @@
     let roster = [];
     let logs = {};
     let currentGenderFilter = 'all';
+    let currentLineupGender = '男子';
     let modalCallback = null;
 
     // ステータスのローテーション順序（タップするたびに切り替わる）
@@ -1878,9 +1887,19 @@
     function setGenderFilter(gender) {
       currentGenderFilter = gender;
       document.querySelectorAll('.filter-pill').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.gender === gender);
+        if (btn.closest('#genderFilters')) {
+          btn.classList.toggle('active', btn.dataset.gender === gender);
+        }
       });
       renderAttendanceGrid();
+    }
+
+    function setLineupGenderFilter(gender) {
+      currentLineupGender = gender;
+      document.querySelectorAll('#lineupGenderFilters .filter-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.gender === gender);
+      });
+      populatePairDropdowns();
     }
 
     /* ==========================================================================
@@ -2026,9 +2045,15 @@
 
       day.menus.forEach((item, index) => {
         totalMin += Number(item.minutes) || 0;
+        const isFirst = index === 0;
+        const isLast = index === day.menus.length - 1;
         const row = document.createElement('div');
         row.className = 'menu-item-row';
         row.innerHTML = `
+          <div class="order-btns">
+            <button type="button" class="btn-order" aria-label="上へ移動" ${isFirst ? 'disabled' : ''} onclick="moveMenuRow(${index}, -1)">↑</button>
+            <button type="button" class="btn-order" aria-label="下へ移動" ${isLast ? 'disabled' : ''} onclick="moveMenuRow(${index}, 1)">↓</button>
+          </div>
           <input type="text" class="menu-name-input" value="${escapeHTML(item.name)}" placeholder="練習内容を入力" oninput="saveCurrentDay()">
           <div style="display:flex; align-items:center; gap:4px;">
             <input type="number" class="menu-min-input" value="${item.minutes}" min="0" max="300" step="5" oninput="saveCurrentDay()">
@@ -2041,6 +2066,18 @@
 
       const totalEl = document.getElementById('totalPracticeMinutes');
       if (totalEl) totalEl.textContent = `合計: ${totalMin}分`;
+    }
+
+    function moveMenuRow(index, direction) {
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= day.menus.length) return;
+      const temp = day.menus[index];
+      day.menus[index] = day.menus[targetIndex];
+      day.menus[targetIndex] = temp;
+      saveLogsToStorage();
+      renderMenuList();
     }
 
     function addMenuRow(name = '', minutes = 15) {
@@ -2200,6 +2237,19 @@
       const backIds = ['lineup_back', 'pairA_back', 'pairB_back'];
       const frontIds = ['lineup_front', 'pairA_front', 'pairB_front'];
 
+      const lineupRoster = roster.filter(m => (m.gender || '男子') === currentLineupGender);
+
+      const lineupBackSorted = [...lineupRoster].sort((a, b) => {
+        const aIsBack = a.pos === '後衛' ? 0 : 1;
+        const bIsBack = b.pos === '後衛' ? 0 : 1;
+        return aIsBack - bIsBack;
+      });
+      const lineupFrontSorted = [...lineupRoster].sort((a, b) => {
+        const aIsFront = a.pos === '前衛' ? 0 : 1;
+        const bIsFront = b.pos === '前衛' ? 0 : 1;
+        return aIsFront - bIsFront;
+      });
+
       const backSorted = [...roster].sort((a, b) => {
         const aIsBack = a.pos === '後衛' ? 0 : 1;
         const bIsBack = b.pos === '後衛' ? 0 : 1;
@@ -2215,28 +2265,30 @@
         const sel = document.getElementById(id);
         if (!sel) return;
         const prev = sel.value;
+        const list = id === 'lineup_back' ? lineupBackSorted : backSorted;
         sel.innerHTML = `<option value="">${id === 'lineup_back' ? '後衛を選択' : (id === 'pairB_back' ? '校内：後衛（左）' : '後衛（左）')}</option>`;
-        backSorted.forEach(m => {
+        list.forEach(m => {
           const opt = document.createElement('option');
           opt.value = m.name;
           opt.textContent = `${m.name}（${m.grade}年・${m.pos}）`;
           sel.appendChild(opt);
         });
-        if (prev) sel.value = prev;
+        if (prev && list.some(m => m.name === prev)) sel.value = prev;
       });
 
       frontIds.forEach(id => {
         const sel = document.getElementById(id);
         if (!sel) return;
         const prev = sel.value;
+        const list = id === 'lineup_front' ? lineupFrontSorted : frontSorted;
         sel.innerHTML = `<option value="">${id === 'lineup_front' ? '前衛を選択' : (id === 'pairB_front' ? '校内：前衛（右）' : '前衛（右）')}</option>`;
-        frontSorted.forEach(m => {
+        list.forEach(m => {
           const opt = document.createElement('option');
           opt.value = m.name;
           opt.textContent = `${m.name}（${m.grade}年・${m.pos}）`;
           sel.appendChild(opt);
         });
-        if (prev) sel.value = prev;
+        if (prev && list.some(m => m.name === prev)) sel.value = prev;
       });
 
       updatePairPresetDropdowns();
