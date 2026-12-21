@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ソフトテニス部 週間練習メニュー表</title>
+
+  <!-- ホーム画面追加時の専用アイコン（iPad Safari対応のためJSで180x180 PNGを自動生成） -->
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="">
+
+  <!-- PWA (アプリ化) 設定 -->
+  <meta name="theme-color" content="#c2410c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="練習表">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <style>
+    button, .tab-btn, select, input, textarea {
+      touch-action: manipulation;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      body { background: white; color: black; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-16">
+
+  <!-- ヘッダー -->
+  <header class="bg-orange-700 text-white shadow-md no-print sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+      <div class="flex items-center space-x-2">
+        <i data-lucide="clipboard-list" class="w-7 h-7 text-amber-200"></i>
+        <h1 class="text-lg sm:text-xl font-bold tracking-wide">ソフトテニス部 週間練習メニュー表</h1>
+      </div>
+      <div class="flex items-center flex-wrap gap-2">
+        <span id="network-badge" class="bg-black/25 text-orange-100 text-xs font-bold px-2.5 py-1 rounded-full">🌐 オンライン</span>
+        <a href="soft_tennis_log.html" class="bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg text-sm flex items-center gap-1 font-bold border border-emerald-500 transition shadow-sm">
+          活動日誌を開く ↗
+        </a>
+        <button onclick="window.print()" class="bg-orange-800 hover:bg-orange-900 px-3 py-1.5 rounded-lg text-sm flex items-center gap-1 font-medium border border-orange-600 transition">
+          <i data-lucide="printer" class="w-4 h-4"></i> 印刷
+        </button>
+      </div>
+    </div>
+    
+    <!-- ナビゲーションタブ（活動日誌と重複する「今日の練習日誌」を削除し4タブに整理） -->
+    <nav class="bg-orange-800 px-4 flex space-x-1 overflow-x-auto text-sm border-t border-orange-600">
+      <button onclick="switchTab('weekly')" id="tab-weekly" class="tab-btn px-4 py-2.5 font-bold border-b-2 border-amber-300 text-white flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="calendar-days" class="w-4 h-4"></i> 1週間スケジュール（月〜日）
+      </button>
+      <button onclick="switchTab('presets')" id="tab-presets" class="tab-btn px-4 py-2.5 font-medium border-b-2 border-transparent text-orange-100 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="target" class="w-4 h-4"></i> 伸ばしたい力で探す
+      </button>
+      <button onclick="switchTab('board')" id="tab-board" class="tab-btn px-4 py-2.5 font-medium border-b-2 border-transparent text-orange-100 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="layout" class="w-4 h-4"></i> コート作戦ボード
+      </button>
+      <button onclick="switchTab('ai')" id="tab-ai" class="tab-btn px-4 py-2.5 font-medium border-b-2 border-transparent text-orange-100 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="bot" class="w-4 h-4"></i> AI・CSV・バックアップ
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-3 sm:p-6 pb-12">
+
+    <!-- 1. 1週間（月〜金）スケジュール画面（初期表示） -->
+    <section id="sec-weekly" class="tab-content space-y-4">
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="bg-amber-50 border-2 border-amber-300 p-4 rounded-xl shadow-inner space-y-2">
+          <label class="block text-sm font-bold text-amber-900 flex items-center gap-1">
+            <i data-lucide="flag" class="w-5 h-5 text-amber-600"></i> 今週のめあて・目標テーマ
+          </label>
+          <input type="text" id="weekly-goal" value="「ファーストサービスの確率を上げ、レシーブ時のポジショニングを意識する！」" oninput="updateWeeklyGoal(this.value)" class="w-full text-base font-bold text-slate-800 bg-white border border-amber-300 rounded-lg p-2.5 focus:ring-2 focus:ring-amber-500 shadow-sm">
+        </div>
+
+        <div class="flex flex-wrap justify-between items-center pt-2 gap-2">
+          <h2 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+            <i data-lucide="calendar-days" class="w-5 h-5 text-orange-600"></i> 週間練習プログラム
+          </h2>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <div class="inline-flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+              <button type="button" id="view-weekday-btn" onclick="setWeeklyView('weekday')" class="px-3 py-1.5 rounded-md text-xs font-bold bg-orange-600 text-white shadow-sm transition">平日（月〜金）</button>
+              <button type="button" id="view-weekend-btn" onclick="setWeeklyView('weekend')" class="px-3 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-800 transition">休日（土・日）</button>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs text-slate-600">
+              <span>送り先：</span>
+              <input type="date" id="send-target-date" class="border border-slate-300 rounded px-2 py-1 font-bold text-slate-700">
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-3" id="weekly-grid"></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 hidden" id="weekend-grid"></div>
+
+        <div class="pt-4 border-t border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+            <label class="block text-xs font-bold text-indigo-900 flex items-center gap-1">
+              <i data-lucide="award" class="w-4 h-4 text-indigo-600"></i> 今週の振り返り（成果と反省）
+            </label>
+            <textarea id="weekly-review-text" oninput="saveWeeklyReflection()" rows="4" placeholder="例: 全体的に基本ボレーの精度は上がったが、ゲーム形式ではミスが目立った。" class="w-full text-xs border border-slate-300 rounded-lg p-2.5 bg-white focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+            <label class="block text-xs font-bold text-amber-900 flex items-center gap-1">
+              <i data-lucide="arrow-right-circle" class="w-4 h-4 text-amber-600"></i> 次週に重点的に取り組む練習・課題
+            </label>
+            <textarea id="weekly-next-plan-text" oninput="saveWeeklyReflection()" rows="4" placeholder="例: 次週は「サービスレシーブの確率向上」と「カウントに応じたポーチボレー」に重点を置く。" class="w-full text-xs border border-slate-300 rounded-lg p-2.5 bg-white focus:ring-2 focus:ring-amber-500"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 伸ばしたい力で探す（練習一覧 ＆ 新規作成） -->
+    <section id="sec-presets" class="tab-content hidden space-y-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h2 class="font-bold text-lg text-slate-800 mb-1">伸ばしたい力（テーマ）から練習を探す</h2>
+            <p class="text-xs text-slate-500">追加先の曜日を選んでからメニューをタップすると、その曜日の練習メニューに反映されます。</p>
+          </div>
+          <button onclick="openRegisterMenuModal()" class="bg-orange-600 hover:bg-orange-700 text-white font-bold py-2 px-4 rounded-lg text-sm flex items-center gap-1 shadow-sm transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> 新しい練習メニューを登録
+          </button>
+        </div>
+
+        <!-- 追加先の曜日選択バー -->
+        <div class="bg-orange-50 border border-orange-200 rounded-xl p-3 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-orange-900">追加先の曜日：</span>
+          <div class="flex flex-wrap gap-1.5" id="preset-target-day-buttons"></div>
+        </div>
+
+        <div class="flex flex-wrap gap-2" id="category-filter-tags"></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-2" id="preset-list-cards"></div>
+      </div>
+    </section>
+
+    <!-- 4. コート作戦ボード画面 -->
+    <section id="sec-board" class="tab-content hidden space-y-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <h2 class="font-bold text-lg text-slate-800 flex items-center gap-1">
+              <i data-lucide="layout" class="w-5 h-5 text-orange-600"></i> コート説明ボード
+            </h2>
+            <span class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">ドラッグ＆ドロップ移動</span>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <button onclick="setMode('select')" id="tool-select" class="bg-orange-600 text-white px-3 py-1.5 rounded font-bold">選択・移動</button>
+            <button onclick="setMode('arrow_feed')" id="tool-feed" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded font-bold">球出し(青矢印)</button>
+            <button onclick="setMode('arrow_hit')" id="tool-hit" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded font-bold">打球(緑矢印)</button>
+            <button onclick="setMode('arrow_move')" id="tool-move" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded font-bold">移動(赤点線)</button>
+            <button onclick="clearLines()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded font-bold">線消去</button>
+            <button onclick="resetBoard()" class="bg-rose-100 text-rose-700 hover:bg-rose-200 px-3 py-1.5 rounded font-bold">配置リセット</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+          <div class="lg:col-span-3 flex justify-center bg-slate-900 p-2 rounded-xl overflow-hidden shadow-inner">
+            <canvas id="courtCanvas" width="600" height="420" class="cursor-crosshair rounded border border-slate-700 max-w-full"></canvas>
+          </div>
+          <div class="space-y-4">
+            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <h3 class="text-xs font-bold text-slate-500 uppercase mb-2">練習の解説・指示メモ</h3>
+              <textarea id="board-notes" rows="6" placeholder="例: 1本目はストレートへ球出し。前衛はボレー後すぐにローボレーの位置まで下がる..." class="w-full text-sm border border-slate-300 rounded p-2 focus:ring-1 focus:ring-orange-500"></textarea>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-2">
+              <div class="font-bold text-slate-700">凡例・操作ヒント</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span> 前衛(R/L)</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span> 後衛(R/L)</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> 球出し(S)</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-yellow-300 inline-block"></span> ボール</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. AIプロンプト・CSV連携・文字バックアップ -->
+    <section id="sec-ai" class="tab-content hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Geminiプロンプト生成 -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="bot" class="w-5 h-5 text-orange-600"></i>
+            <h2 class="font-bold text-base text-slate-800">Gemini用プロンプト生成</h2>
+          </div>
+          <p class="text-xs text-slate-500">Geminiに入力して公立中学校に適した練習メニューを自動生成させるための指示文を作成します。</p>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">重点的に伸ばしたい力・テーマ</label>
+            <input type="text" id="ai-focus-input" value="前衛のローボレー安定と後衛の深いクロス打ち" class="w-full border border-slate-300 rounded p-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">練習時間(分)</label>
+            <input type="number" id="ai-duration-input" value="120" class="w-full border border-slate-300 rounded p-2 text-sm">
+          </div>
+          <button onclick="generateAIPrompt()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-2 rounded text-sm transition">プロンプトを生成・コピー</button>
+          <textarea id="ai-prompt-result" rows="5" readonly class="w-full bg-slate-50 border border-slate-200 rounded p-2 text-xs font-mono text-slate-600"></textarea>
+        </div>
+
+        <!-- CSVデータ一括取込・書き出し -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="file-text" class="w-5 h-5 text-orange-600"></i>
+            <h2 class="font-bold text-base text-slate-800">CSVデータ一括取込・書き出し</h2>
+          </div>
+          <p class="text-xs text-slate-500">Geminiが生成したCSVテキストを貼り付けて取り込み先を選択できます。</p>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">CSVテキストを直接貼り付け</label>
+            <textarea id="csv-paste-area" rows="4" placeholder="メニュー名,カテゴリ,時間,伸ばしたい力,球出しコース,交代間隔&#10;一本打ち,ストローク・展開力,15,ストローク安定,クロス,3分交代" class="w-full border border-slate-300 rounded p-2 text-xs font-mono"></textarea>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="importCSVText('preset')" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-2 rounded text-xs transition flex items-center justify-center gap-1">
+              <i data-lucide="target" class="w-3.5 h-3.5"></i> 伸ばしたい力（一覧）に追加
+            </button>
+          </div>
+          <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-2">
+            <button onclick="exportCSVFile()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold py-2 rounded text-xs flex justify-center items-center gap-1">
+              <i data-lucide="download" class="w-4 h-4"></i> CSV保存
+            </button>
+            <button onclick="copyBackupText()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold py-2 rounded text-xs flex justify-center items-center gap-1">
+              📋 文字でコピー
+            </button>
+            <button onclick="openRestoreTextModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold py-2 rounded text-xs flex justify-center items-center gap-1">
+              📥 文字から復元
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- トースト通知（alert代替） -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-2.5 rounded-full text-sm font-bold shadow-xl z-[200] opacity-0 pointer-events-none transition-all duration-200"></div>
+
+  <!-- モーダル: 文字から復元 -->
+  <div id="modal-restore-text" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white w-full max-w-md rounded-xl shadow-xl overflow-hidden flex flex-col">
+      <div class="p-4 bg-orange-700 text-white flex justify-between items-center">
+        <h3 class="font-bold text-base">📥 文字からデータを復元</h3>
+        <button onclick="closeRestoreTextModal()" class="text-orange-100 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 space-y-3">
+        <p class="text-xs text-slate-600">コピーしたバックアップ用テキストを貼り付けてください。</p>
+        <textarea id="restore-text-input" rows="6" class="w-full border border-slate-300 rounded p-2 text-xs font-mono" placeholder='{"weeklySampleData": {...}, ...}'></textarea>
+      </div>
+      <div class="p-3 bg-slate-50 border-t flex justify-end gap-2">
+        <button onclick="closeRestoreTextModal()" class="px-4 py-1.5 rounded border text-xs font-bold text-slate-600">キャンセル</button>
+        <button onclick="executeRestoreFromText()" class="px-4 py-1.5 rounded bg-orange-600 text-white text-xs font-bold">復元する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル: 個別グループ用のコピーモーダル -->
+  <div id="modal-copy-group" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white w-full max-w-md rounded-xl shadow-xl overflow-hidden flex flex-col">
+      <div class="p-4 bg-indigo-700 text-white flex justify-between items-center">
+        <h3 class="font-bold text-base flex items-center gap-1.5">
+          <i data-lucide="copy" class="w-5 h-5"></i> このグループに練習をコピー
+        </h3>
+        <button onclick="closeCopyGroupModal()" class="text-indigo-100 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">コピー元の種類</label>
+          <select id="copy-source-group-select" onchange="toggleGroupCopyDateInput()" class="w-full border border-slate-300 rounded-lg p-2.5 font-bold text-slate-800 bg-slate-50">
+            <option value="group_other">相手グループ（今日のもう一方の枠）</option>
+            <option value="custom_date">📅 カレンダーから日付指定</option>
+            <option value="月曜日">月曜日の練習メニュー</option>
+            <option value="火曜日">火曜日の練習メニュー</option>
+            <option value="水曜日">水曜日の練習メニュー</option>
+            <option value="木曜日">木曜日の練習メニュー</option>
+            <option value="金曜日">金曜日の練習メニュー</option>
+          </select>
+        </div>
+        <div id="group-copy-date-picker-wrapper" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 mb-1">コピーしたい過去の日付</label>
+          <input type="date" id="group-copy-custom-date" class="w-full border border-slate-300 rounded-lg p-2 font-bold text-slate-800">
+        </div>
+      </div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button onclick="closeCopyGroupModal()" class="px-4 py-2 rounded border border-slate-300 text-slate-600 text-xs font-bold">キャンセル</button>
+        <button onclick="executeGroupCopy()" class="px-4 py-2 rounded bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition">コピーを実行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル: 1週間ページ用 曜日全体のコピーモーダル -->
+  <div id="modal-copy-day" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white w-full max-w-md rounded-xl shadow-xl overflow-hidden flex flex-col">
+      <div class="p-4 bg-indigo-700 text-white flex justify-between items-center">
+        <h3 class="font-bold text-base flex items-center gap-1.5">
+          <i data-lucide="copy" class="w-5 h-5"></i> 別の曜日・過去日付からコピー
+        </h3>
+        <button onclick="closeCopyDayModal()" class="text-indigo-100 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">コピー元の指定方法</label>
+          <select id="copy-source-day" onchange="toggleDayCopyDateInput()" class="w-full border border-slate-300 rounded-lg p-2.5 font-bold text-slate-800 bg-slate-50">
+            <option value="月曜日">月曜日</option>
+            <option value="火曜日">火曜日</option>
+            <option value="水曜日">水曜日</option>
+            <option value="木曜日">木曜日</option>
+            <option value="金曜日">金曜日</option>
+            <option value="土曜日">土曜日</option>
+            <option value="日曜日">日曜日</option>
+            <option value="custom_date">📅 カレンダーから日付指定</option>
+          </select>
+        </div>
+        <div id="day-copy-date-picker-wrapper" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 mb-1">コピーしたい過去の日付</label>
+          <input type="date" id="day-copy-custom-date" class="w-full border border-slate-300 rounded-lg p-2 font-bold text-slate-800">
+        </div>
+      </div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button onclick="closeCopyDayModal()" class="px-4 py-2 rounded border border-slate-300 text-slate-600 text-xs font-bold">キャンセル</button>
+        <button onclick="executeDayCopy()" class="px-4 py-2 rounded bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition">コピーを実行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル: 伸ばしたい力で選ぶ -->
+  <div id="modal-quick-add" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white w-full max-w-2xl rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="p-4 bg-amber-600 text-white flex justify-between items-center">
+        <h3 class="font-bold text-base flex items-center gap-1">
+          <i data-lucide="target" class="w-5 h-5"></i> 伸ばしたい力から本日のメニューに追加
+        </h3>
+        <button onclick="closeQuickAddModal()" class="text-amber-100 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3">
+        <div class="flex flex-wrap gap-1.5" id="quick-category-tags"></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-2" id="quick-preset-list"></div>
+      </div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeQuickAddModal()" class="px-4 py-1.5 rounded bg-slate-600 text-white text-xs font-bold hover:bg-slate-700">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル: 新しい練習メニューをマスター登録 -->
+  <div id="modal-register-menu" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white w-full max-w-lg rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="p-4 bg-orange-700 text-white flex justify-between items-center">
+        <h3 class="font-bold text-base">新しい練習メニューをマスター登録</h3>
+        <button onclick="closeRegisterMenuModal()" class="text-orange-100 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">練習メニュー名</label>
+          <input type="text" id="reg-title" placeholder="例: ローボレー＆スマッシュ" class="w-full border border-slate-300 rounded p-2 font-semibold">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">伸ばしたい力（カテゴリ）</label>
+            <select id="reg-category" class="w-full border border-slate-300 rounded p-2">
+              <option value="ボレー・前衛精度">ボレー・前衛精度</option>
+              <option value="ストローク・展開力">ストローク・展開力</option>
+              <option value="サーブ・レシーブ">サーブ・レシーブ</option>
+              <option value="フットワーク・体力">フットワーク・体力</option>
+              <option value="実戦感覚・ゲーム">実戦感覚・ゲーム</option>
+              <option value="ウォーミングアップ">ウォーミングアップ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">標準所要時間 (分)</label>
+            <input type="number" id="reg-duration" value="15" class="w-full border border-slate-300 rounded p-2">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">球出しコース</label>
+            <select id="reg-course" class="w-full border border-slate-300 rounded p-2">
+              <option value="クロス">クロス</option>
+              <option value="ストレート">ストレート</option>
+              <option value="ミドル・センター">ミドル・センター</option>
+              <option value="ランダム・展開">ランダム・展開</option>
+              <option value="深め">深め</option>
+              <option value="浅め">浅め</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">交代・チェンジ間隔</label>
+            <input type="text" id="reg-rotation" value="3分交代" placeholder="例: 3分でコースチェンジ" class="w-full border border-slate-300 rounded p-2">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">伸ばしたい具体的な力・意識ポイント</label>
+          <input type="text" id="reg-skill" placeholder="例: 打点を前に保ち面を安定させる" class="w-full border border-slate-300 rounded p-2">
+        </div>
+      </div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button onclick="closeRegisterMenuModal()" class="px-4 py-1.5 rounded border border-slate-300 text-slate-600 text-xs font-bold">キャンセル</button>
+        <button onclick="saveMasterMenuItem()" class="px-4 py-1.5 rounded bg-orange-600 text-white text-xs font-bold hover:bg-orange-700">マスター一覧に保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY_LOG_LINK = 'soft_tennis_club_logs_v1'; // 活動日誌アプリとの共通連携キー
+    const STORAGE_KEY_WEEKLY_DATA = 'st_planner_weekly_v1';
+    const STORAGE_KEY_PRESETS = 'st_planner_presets_v1';
+    const STORAGE_KEY_SCHEDULES = 'st_planner_schedules_v1';
+    const STORAGE_KEY_META = 'st_planner_meta_v1';
+
+    let defaultPresets = [
+      { id: 'p1', title: 'ローボレー＆ポーチボレー', category: 'ボレー・前衛精度', duration: 15, course: 'クロス', rotation: '3分交代', skill: '面の安定・素早い足の踏み込み' },
+      { id: 'p2', title: 'サービス＆レシーブ展開', category: 'サーブ・レシーブ', duration: 20, course: 'ミドル・センター', rotation: '5球交代', skill: 'ファーストサーブの確率と3球目攻撃' },
+      { id: 'p3', title: 'クロス一本打ち（深く）', category: 'ストローク・展開力', duration: 15, course: 'クロス', rotation: '2分交代', skill: '打点の高さを揃え深いストロークの維持' },
+      { id: 'p4', title: 'シュート打ち＆ロビング打ち分', category: 'ストローク・展開力', duration: 20, course: 'ランダム・展開', rotation: '4分交代', skill: '相手後衛のポジショニングを見てコース判断' },
+      { id: 'p5', title: '多球連続ボレー＆スマッシュ', category: 'ボレー・前衛精度', duration: 15, course: 'ランダム・展開', rotation: '10球交代', skill: 'ハイボレーとスマッシュの身体の面切り替え' },
+      { id: 'p6', title: 'フットワーク・1/2コート反復', category: 'フットワーク・体力', duration: 10, course: 'ストレート', rotation: '1分交互', skill: '切り返し後のファーストステップの速さ' },
+      { id: 'p7', title: '動的ストレッチ＆ショート乱打', category: 'ウォーミングアップ', duration: 15, course: 'ミドル・センター', rotation: '自由', skill: '関節可動域の確保とボールタッチ感覚' },
+      { id: 'p8', title: 'ゲーム形式（ポイント指定）', category: '実戦感覚・ゲーム', duration: 30, course: 'ランダム・展開', rotation: '2ゲーム交代', skill: 'カウントに応じたペア間の戦術意識' }
+    ];
+
+    let weeklySampleData = {
+      '月曜日': { isOff: false, list: [
+        { title: 'アップ・乱打', duration: 15, category: 'ウォーミングアップ', course: 'ミドル・センター', rotation: '自由', skill: 'ウォームアップ' },
+        { title: '手投げローボレー', duration: 15, category: 'ボレー・前衛精度', course: 'クロス', rotation: '3分交代', skill: '低い打点での安定' },
+        { title: 'クロス一本打ち', duration: 20, category: 'ストローク・展開力', course: 'クロス', rotation: '2分交代', skill: '深いボールの維持' },
+        { title: '前衛基本ボレー', duration: 20, category: 'ボレー・前衛精度', course: 'ストレート', rotation: '3分交代', skill: '面の切り替え' },
+        { title: 'サービスレシーブ', duration: 20, category: 'サーブ・レシーブ', course: 'ミドル・センター', rotation: '5球交代', skill: 'ファースト確率向上' }
+      ]},
+      '火曜日': { isOff: false, list: [
+        { title: '動的ストレッチ', duration: 15, category: 'ウォーミングアップ', course: 'ミドル・センター', rotation: '自由', skill: '可動域の確保' },
+        { title: 'ストローク（展開打ち）', duration: 25, category: 'ストローク・展開力', course: 'ランダム・展開', rotation: '4分交代', skill: 'コース隠し' },
+        { title: 'ポーチボレー＆スマッシュ', duration: 25, category: 'ボレー・前衛精度', course: 'ランダム・展開', rotation: '10球交代', skill: '素早いフットワーク' },
+        { title: 'ポイントゲーム', duration: 25, category: '実戦感覚・ゲーム', course: 'ランダム・展開', rotation: '2ゲーム交代', skill: '実戦戦術' }
+      ]},
+      '水曜日': { isOff: false, list: [
+        { title: 'アップ・フットワーク', duration: 15, category: 'フットワーク・体力', course: 'ストレート', rotation: '1分交互', skill: 'ファーストステップ' },
+        { title: '多球連続打込み', duration: 30, category: 'ストローク・展開力', course: '深め', rotation: '3分交代', skill: '連続ストロークの精度' },
+        { title: 'コース狙撃ドリル', duration: 25, category: 'ストローク・展開力', course: 'ストレート', rotation: '3分交代', skill: 'コントロール強化' },
+        { title: 'クールダウン', duration: 10, category: 'ウォーミングアップ', course: 'ミドル・センター', rotation: '自由', skill: '疲労回復' }
+      ]},
+      '木曜日': { isOff: true, list: [] },
+      '金曜日': { isOff: false, list: [
+        { title: 'アップ・ショート乱打', duration: 15, category: 'ウォーミングアップ', course: 'ミドル・センター', rotation: '自由', skill: 'ボールタッチ' },
+        { title: '試合想定カウント練習', duration: 40, category: '実戦感覚・ゲーム', course: 'ランダム・展開', rotation: '2ゲーム交代', skill: 'メンタル＆カウント意識' },
+        { title: 'サービス＆レシーブ調整', duration: 20, category: 'サーブ・レシーブ', course: 'ミドル・センター', rotation: '5球交代', skill: '確率とフォーム維持' },
+        { title: 'ミーティング', duration: 15, category: '実戦感覚・ゲーム', course: 'ミドル・センター', rotation: '全員', skill: '戦術共有' }
+      ]},
+      '土曜日': { isOff: false, list: [] },
+      '日曜日': { isOff: true, list: [] }
+    };
+
+    const CATEGORIES = ['すべて', 'ボレー・前衛精度', 'ストローク・展開力', 'サーブ・レシーブ', 'フットワーク・体力', '実戦感覚・ゲーム', 'ウォーミングアップ'];
+
+    let currentSchedule = {
+      date: new Date().toISOString().split('T')[0],
+      startTime: '16:00',
+      endTime: '18:30',
+      groupMode: 'double',
+      groupAName: '前衛 / 男子',
+      groupBName: '後衛 / 女子',
+      groupA: [],
+      groupB: [],
+      reviewGood: '',
+      reviewBad: ''
+    };
+
+    let activeFilterCategory = 'すべて';
+    let quickFilterCategory = 'すべて';
+    let presetTargetDay = '月曜日';
+    let currentWeeklyView = 'weekday';
+    let currentTargetGroupKey = 'groupA';
+    let copyTargetDayKey = '月曜日';
+
+    // Canvas用
+    let canvas, ctx;
+    let boardObjects = [];
+    let boardLines = [];
+    let currentTool = 'select';
+    let isDrawing = false;
+    let lineStart = null;
+    let draggedObj = null;
+
+    /* ==========================================================================
+       専用アイコン自動生成（180x180 PNG：オレンジ背景＋クリップボード＋「練習表」）
+       ========================================================================== */
+    function generateAppleTouchIconPNG() {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 180;
+        c.height = 180;
+        const g = c.getContext('2d');
+
+        const grad = g.createLinearGradient(0, 0, 180, 180);
+        grad.addColorStop(0, '#ea580c');
+        grad.addColorStop(1, '#9a3412');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 180, 180);
+
+        // クリップボード本体
+        g.fillStyle = '#fff7ed';
+        g.beginPath();
+        g.roundRect(52, 34, 76, 82, 10);
+        g.fill();
+
+        // クリップ部
+        g.fillStyle = '#f59e0b';
+        g.beginPath();
+        g.roundRect(70, 24, 40, 18, 6);
+        g.fill();
+
+        // ライン
+        g.fillStyle = '#c2410c';
+        g.fillRect(66, 56, 48, 6);
+        g.fillRect(66, 72, 48, 6);
+        g.fillRect(66, 88, 32, 6);
+
+        // 下部文字「練習表」
+        g.fillStyle = '#ffffff';
+        g.font = 'bold 32px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText('練習表', 90, 148);
+
+        const link = document.getElementById('appleTouchIcon');
+        if (link) link.href = c.toDataURL('image/png');
+      } catch (e) {}
+    }
+
+    function updateNetworkBadge() {
+      const el = document.getElementById('network-badge');
+      if (!el) return;
+      if (navigator.onLine) {
+        el.textContent = '🌐 オンライン';
+      } else {
+        el.textContent = '📴 オフライン';
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('opacity-0', 'pointer-events-none');
+      t.classList.add('opacity-100');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => {
+        t.classList.add('opacity-0', 'pointer-events-none');
+        t.classList.remove('opacity-100');
+      }, 2600);
+    }
+
+    window.addEventListener('online', updateNetworkBadge);
+    window.addEventListener('offline', updateNetworkBadge);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      generateAppleTouchIconPNG();
+      updateNetworkBadge();
+
+      try {
+        const savedPresets = localStorage.getItem(STORAGE_KEY_PRESETS);
+        if (savedPresets) defaultPresets = JSON.parse(savedPresets);
+        const savedWeekly = localStorage.getItem(STORAGE_KEY_WEEKLY_DATA);
+        if (savedWeekly) weeklySampleData = JSON.parse(savedWeekly);
+      } catch (e) {}
+
+      if (window.lucide) lucide.createIcons();
+      const todayStr = new Date().toISOString().split('T')[0];
+      const sendDateEl = document.getElementById('send-target-date');
+      if (sendDateEl) sendDateEl.value = todayStr;
+      document.getElementById('day-copy-custom-date').value = todayStr;
+
+      loadWeeklyReflection();
+      renderWeeklyGrid();
+      renderPresetTargetDayButtons();
+      renderPresetCategories();
+      renderPresetCards();
+      initCourtBoard();
+    });
+
+    /* ==========================================================================
+       タブ切り替え
+       ========================================================================== */
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(s => s.classList.add('hidden'));
+      const target = document.getElementById(`sec-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('border-amber-300', 'text-white', 'font-bold');
+        b.classList.add('border-transparent', 'text-orange-100', 'font-medium');
+      });
+      const activeBtn = document.getElementById(`tab-${tabId}`);
+      if (activeBtn) {
+        activeBtn.classList.add('border-amber-300', 'text-white', 'font-bold');
+        activeBtn.classList.remove('border-transparent', 'text-orange-100', 'font-medium');
+      }
+      if (tabId === 'weekly') renderWeeklyGrid();
+      if (tabId === 'board') drawBoard();
+    }
+
+    /* ==========================================================================
+       活動日誌アプリ（soft_tennis_log.html）へのメニュー送信連携
+       ========================================================================== */
+    function sendDayToActivityLog(day) {
+      const data = weeklySampleData[day];
+      if (!data || data.isOff || !data.list || data.list.length === 0) {
+        showToast(`${day}の練習メニューがありません`);
+        return;
+      }
+      const dateStr = document.getElementById('send-target-date')?.value || new Date().toISOString().split('T')[0];
+
+      let logs = {};
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_LOG_LINK);
+        if (raw) logs = JSON.parse(raw);
+      } catch (e) { logs = {}; }
+
+      if (!logs[dateStr]) {
+        logs[dateStr] = {
+          weather: '☀️ 晴れ',
+          place: 'テニスコート',
+          activityType: '学校練習',
+          attendance: {},
+          goal: '',
+          menus: [],
+          reflection: '',
+          writer: '',
+          pairs: [],
+          matches: []
+        };
+      }
+
+      logs[dateStr].menus = data.list.map(item => ({
+        name: item.title,
+        minutes: Number(item.duration) || 0
+      }));
+
+      const goalText = document.getElementById('weekly-goal')?.value || '';
+      if (goalText && !logs[dateStr].goal) logs[dateStr].goal = goalText;
+
+      localStorage.setItem(STORAGE_KEY_LOG_LINK, JSON.stringify(logs));
+      showToast(`${day}のメニューを ${dateStr} の活動日誌へ送りました！`);
+    }
+
+    /* ==========================================================================
+       スケジュール保存・読込・描画
+       ========================================================================== */
+    function getAllSchedules() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_SCHEDULES) || '{}');
+      } catch (e) { return {}; }
+    }
+
+    function saveScheduleToStorage() {
+      const all = getAllSchedules();
+      all[currentSchedule.date] = currentSchedule;
+      localStorage.setItem(STORAGE_KEY_SCHEDULES, JSON.stringify(all));
+    }
+
+    function loadDateSchedule() {
+      const d = document.getElementById('schedule-date').value;
+      if (d) loadScheduleFromStorage(d);
+    }
+
+    function loadScheduleFromStorage(dateStr) {
+      const all = getAllSchedules();
+      if (all[dateStr]) {
+        currentSchedule = all[dateStr];
+      } else {
+        const dayNames = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'];
+        const dName = dayNames[new Date(dateStr).getDay()];
+        const sample = weeklySampleData[dName];
+        currentSchedule = {
+          date: dateStr,
+          startTime: '16:00',
+          endTime: '18:30',
+          groupMode: 'double',
+          groupAName: '前衛 / 男子',
+          groupBName: '後衛 / 女子',
+          groupA: sample && !sample.isOff ? JSON.parse(JSON.stringify(sample.list)) : [],
+          groupB: sample && !sample.isOff ? JSON.parse(JSON.stringify(sample.list)) : [],
+          reviewGood: '',
+          reviewBad: ''
+        };
+      }
+      document.getElementById('start-time').value = currentSchedule.startTime || '16:00';
+      document.getElementById('end-time').value = currentSchedule.endTime || '18:30';
+      document.getElementById('group-mode').value = currentSchedule.groupMode || 'double';
+      document.getElementById('today-review-good').value = currentSchedule.reviewGood || '';
+      document.getElementById('today-review-bad').value = currentSchedule.reviewBad || '';
+      renderSchedule();
+    }
+
+    function changeGroupMode() {
+      currentSchedule.groupMode = document.getElementById('group-mode').value;
+      saveScheduleToStorage();
+      renderSchedule();
+    }
+
+    function saveReflectionData() {
+      currentSchedule.reviewGood = document.getElementById('today-review-good').value;
+      currentSchedule.reviewBad = document.getElementById('today-review-bad').value;
+      saveScheduleToStorage();
+    }
+
+    function parseTimeToMin(str) {
+      const [h, m] = (str || '16:00').split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function formatMinToTime(totalMin) {
+      const h = Math.floor(totalMin / 60) % 24;
+      const m = totalMin % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function renderSchedule() {
+      currentSchedule.startTime = document.getElementById('start-time').value;
+      currentSchedule.endTime = document.getElementById('end-time').value;
+      const startMin = parseTimeToMin(currentSchedule.startTime);
+      const endMin = parseTimeToMin(currentSchedule.endTime);
+      const targetDur = Math.max(0, endMin - startMin);
+
+      document.getElementById('total-target-time').textContent = `${targetDur}分`;
+
+      const container = document.getElementById('timeline-container');
+      container.innerHTML = '';
+
+      const isDouble = currentSchedule.groupMode === 'double';
+      const grid = document.createElement('div');
+      grid.className = isDouble ? 'grid grid-cols-1 lg:grid-cols-2 gap-4' : 'grid grid-cols-1 gap-4';
+
+      const groups = isDouble
+        ? [{ key: 'groupA', name: currentSchedule.groupAName || 'グループA' }, { key: 'groupB', name: currentSchedule.groupBName || 'グループB' }]
+        : [{ key: 'groupA', name: '全体メニュー' }];
+
+      let maxScheduled = 0;
+
+      groups.forEach(g => {
+        const list = currentSchedule[g.key] || [];
+        let cursor = startMin;
+        const sumDur = list.reduce((acc, it) => acc + (Number(it.duration) || 0), 0);
+        if (sumDur > maxScheduled) maxScheduled = sumDur;
+
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden';
+        card.innerHTML = `
+          <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2">
+            <div class="font-bold text-slate-800">${g.name} <span class="text-xs text-orange-600 ml-1">(${sumDur}分)</span></div>
+            <div class="flex gap-1.5 no-print">
+              <button onclick="openCopyGroupModal('${g.key}')" class="text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded font-bold">コピー</button>
+              <button onclick="openQuickAddModal('${g.key}')" class="text-xs bg-amber-500 text-white px-2.5 py-1 rounded font-bold">＋ 追加</button>
+            </div>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${list.length === 0 ? '<div class="p-6 text-center text-xs text-slate-400">メニューがまだありません。「＋ 追加」から選べます。</div>' : ''}
+            ${list.map((it, idx) => {
+              const tFrom = formatMinToTime(cursor);
+              const tTo = formatMinToTime(cursor + (Number(it.duration) || 0));
+              cursor += (Number(it.duration) || 0);
+              return `
+                <div class="p-3 flex items-start gap-2.5 hover:bg-slate-50">
+                  <div class="text-[11px] font-mono font-bold text-slate-500 w-12 shrink-0 pt-0.5">${tFrom}<br>${tTo}</div>
+                  <div class="flex-1 min-w-0">
+                    <div class="font-bold text-sm text-slate-800">${it.title}</div>
+                    <div class="text-[11px] text-slate-500 flex flex-wrap gap-x-2 mt-0.5">
+                      <span>${it.category || ''}</span>
+                      <span>⏱ ${it.duration}分</span>
+                      ${it.course ? `<span>🎯 ${it.course}</span>` : ''}
+                      ${it.rotation ? `<span>🔄 ${it.rotation}</span>` : ''}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1 no-print shrink-0">
+                    <button onclick="moveItem('${g.key}', ${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-1 text-xs border rounded bg-white disabled:opacity-30">↑</button>
+                    <button onclick="moveItem('${g.key}', ${idx}, 1)" ${idx === list.length - 1 ? 'disabled' : ''} class="px-1.5 py-1 text-xs border rounded bg-white disabled:opacity-30">↓</button>
+                    <button onclick="removeItem('${g.key}', ${idx})" class="px-1.5 py-1 text-xs border border-rose-200 text-rose-600 rounded bg-rose-50">✕</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      container.appendChild(grid);
+      document.getElementById('current-scheduled-time').textContent = `${maxScheduled}分`;
+      const diff = maxScheduled - targetDur;
+      const diffEl = document.getElementById('time-diff-status');
+      if (diff === 0) {
+        diffEl.textContent = '（時間ぴったり）';
+        diffEl.className = 'font-bold text-emerald-600';
+      } else if (diff > 0) {
+        diffEl.textContent = `（${diff}分オーバー）`;
+        diffEl.className = 'font-bold text-rose-600';
+      } else {
+        diffEl.textContent = `（残り ${Math.abs(diff)}分）`;
+        diffEl.className = 'font-bold text-slate-500';
+      }
+      saveScheduleToStorage();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function moveItem(groupKey, idx, dir) {
+      const list = currentSchedule[groupKey];
+      const next = idx + dir;
+      if (next < 0 || next >= list.length) return;
+      [list[idx], list[next]] = [list[next], list[idx]];
+      renderSchedule();
+    }
+
+    function removeItem(groupKey, idx) {
+      currentSchedule[groupKey].splice(idx, 1);
+      renderSchedule();
+    }
+
+    /* ==========================================================================
+       1週間スケジュール（月〜金）
+       ========================================================================== */
+    function updateWeeklyGoal(val) {
+      saveWeeklyReflection();
+    }
+
+    function saveWeeklyReflection() {
+      const meta = {
+        goal: document.getElementById('weekly-goal').value,
+        review: document.getElementById('weekly-review-text').value,
+        nextPlan: document.getElementById('weekly-next-plan-text').value
+      };
+      localStorage.setItem(STORAGE_KEY_META, JSON.stringify(meta));
+    }
+
+    function loadWeeklyReflection() {
+      try {
+        const meta = JSON.parse(localStorage.getItem(STORAGE_KEY_META) || '{}');
+        if (meta.goal) {
+          document.getElementById('weekly-goal').value = meta.goal;
+        }
+        if (meta.review) document.getElementById('weekly-review-text').value = meta.review;
+        if (meta.nextPlan) document.getElementById('weekly-next-plan-text').value = meta.nextPlan;
+      } catch (e) {}
+    }
+
+    function setWeeklyView(view) {
+      currentWeeklyView = view;
+      const weekdayGrid = document.getElementById('weekly-grid');
+      const weekendGrid = document.getElementById('weekend-grid');
+      const weekdayBtn = document.getElementById('view-weekday-btn');
+      const weekendBtn = document.getElementById('view-weekend-btn');
+      if (!weekdayGrid || !weekendGrid || !weekdayBtn || !weekendBtn) return;
+
+      if (view === 'weekend') {
+        weekdayGrid.classList.add('hidden');
+        weekendGrid.classList.remove('hidden');
+        weekendBtn.className = 'px-3 py-1.5 rounded-md text-xs font-bold bg-sky-600 text-white shadow-sm transition';
+        weekdayBtn.className = 'px-3 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-800 transition';
+      } else {
+        weekendGrid.classList.add('hidden');
+        weekdayGrid.classList.remove('hidden');
+        weekdayBtn.className = 'px-3 py-1.5 rounded-md text-xs font-bold bg-orange-600 text-white shadow-sm transition';
+        weekendBtn.className = 'px-3 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-800 transition';
+      }
+    }
+
+    function renderWeeklyGrid() {
+      const grid = document.getElementById('weekly-grid');
+      const weekendGrid = document.getElementById('weekend-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      if (weekendGrid) weekendGrid.innerHTML = '';
+
+      const buildDayCol = (day, isWeekend) => {
+        const data = weeklySampleData[day] || { isOff: false, list: [] };
+        const total = (data.list || []).reduce((s, it) => s + (Number(it.duration) || 0), 0);
+        const col = document.createElement('div');
+        const borderTone = isWeekend ? 'border-sky-200' : 'border-orange-200';
+        const timeTone = isWeekend ? 'text-sky-600' : 'text-orange-600';
+        col.className = `rounded-xl border p-3 flex flex-col gap-2 ${data.isOff ? 'bg-slate-100 border-slate-200' : `bg-white ${borderTone} shadow-sm`}`;
+        col.innerHTML = `
+          <div class="flex justify-between items-center border-b pb-1.5">
+            <span class="font-bold text-sm ${day === '土曜日' ? 'text-sky-700' : (day === '日曜日' ? 'text-rose-600' : '')}">${day}</span>
+            <span class="text-[11px] font-bold ${timeTone}">${data.isOff ? '休養日' : `${total}分`}</span>
+          </div>
+          <div class="flex-1 space-y-1.5 text-xs">
+            ${data.isOff ? '<div class="text-slate-400 py-4 text-center">オフ（休み）</div>' :
+              data.list.map((it, idx) => `
+                <div class="bg-orange-50/70 border border-orange-100 rounded p-1.5 space-y-1">
+                  <div class="flex items-start gap-1">
+                    <input type="text" value="${(it.title || '').replace(/"/g, '&quot;')}" onchange="updateWeeklyItem('${day}', ${idx}, 'title', this.value)" placeholder="メニュー名" class="flex-1 min-w-0 font-bold text-slate-800 bg-white/80 border border-orange-200 rounded px-1.5 py-0.5 text-[11px]">
+                    <button onclick="removeWeeklyItem('${day}', ${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1 leading-none text-xs no-print" title="削除">×</button>
+                  </div>
+                  <div class="flex items-center gap-1 text-[10px] text-slate-600">
+                    <input type="number" value="${it.duration || 15}" min="0" max="240" onchange="updateWeeklyItem('${day}', ${idx}, 'duration', this.value)" class="w-12 bg-white/80 border border-orange-200 rounded px-1 py-0.5 text-[10px] text-right font-bold">
+                    <span>分</span>
+                    <input type="text" value="${(it.course || '').replace(/"/g, '&quot;')}" onchange="updateWeeklyItem('${day}', ${idx}, 'course', this.value)" placeholder="コース等" class="flex-1 min-w-0 bg-white/80 border border-orange-200 rounded px-1 py-0.5 text-[10px]">
+                  </div>
+                </div>
+              `).join('')}
+          </div>
+          ${data.isOff ? '' : `
+            <button onclick="addWeeklyItem('${day}')" class="w-full text-[11px] bg-orange-100 hover:bg-orange-200 text-orange-800 border border-orange-300 rounded py-1 font-bold no-print">＋ メニューを追加</button>
+          `}
+          <div class="grid grid-cols-2 gap-1 pt-1 no-print">
+            <button onclick="sendDayToActivityLog('${day}')" class="text-[10px] bg-emerald-600 hover:bg-emerald-700 text-white rounded py-1.5 font-bold">日誌へ送る</button>
+            <button onclick="openCopyDayModal('${day}')" class="text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-200 rounded py-1.5 font-bold">コピー</button>
+          </div>
+          <button onclick="toggleDayOff('${day}')" class="text-[10px] bg-slate-100 text-slate-600 rounded py-1 font-bold no-print">${data.isOff ? '練習日に戻す' : '休みにする'}</button>
+        `;
+        return col;
+      };
+
+      ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日'].forEach(day => grid.appendChild(buildDayCol(day, false)));
+      if (weekendGrid) {
+        ['土曜日', '日曜日'].forEach(day => weekendGrid.appendChild(buildDayCol(day, true)));
+      }
+    }
+
+    function saveWeeklyData() {
+      localStorage.setItem(STORAGE_KEY_WEEKLY_DATA, JSON.stringify(weeklySampleData));
+    }
+
+    function addWeeklyItem(day) {
+      if (!weeklySampleData[day]) weeklySampleData[day] = { isOff: false, list: [] };
+      weeklySampleData[day].isOff = false;
+      weeklySampleData[day].list.push({ title: '', duration: 15, category: 'ストローク・展開力', course: '', rotation: '', skill: '' });
+      saveWeeklyData();
+      renderWeeklyGrid();
+    }
+
+    function updateWeeklyItem(day, idx, field, value) {
+      if (!weeklySampleData[day]?.list?.[idx]) return;
+      weeklySampleData[day].list[idx][field] = field === 'duration' ? (Number(value) || 0) : value;
+      saveWeeklyData();
+      if (field === 'duration') renderWeeklyGrid();
+    }
+
+    function removeWeeklyItem(day, idx) {
+      if (!weeklySampleData[day]?.list) return;
+      weeklySampleData[day].list.splice(idx, 1);
+      saveWeeklyData();
+      renderWeeklyGrid();
+    }
+
+    function toggleDayOff(day) {
+      if (!weeklySampleData[day]) weeklySampleData[day] = { isOff: false, list: [] };
+      weeklySampleData[day].isOff = !weeklySampleData[day].isOff;
+      saveWeeklyData();
+      renderWeeklyGrid();
+    }
+
+    /* ==========================================================================
+       伸ばしたい力で探す（カテゴリ絞り込み・一覧描画・曜日への追加）
+       ========================================================================== */
+    function setPresetTargetDay(day) {
+      presetTargetDay = day;
+      renderPresetTargetDayButtons();
+      renderPresetCards();
+    }
+
+    function setPresetCategory(cat) {
+      activeFilterCategory = cat;
+      renderPresetCategories();
+      renderPresetCards();
+    }
+
+    function renderPresetCategories() {
+      const el = document.getElementById('category-filter-tags');
+      if (!el) return;
+      el.innerHTML = CATEGORIES.map(cat => {
+        const active = activeFilterCategory === cat;
+        return `<button onclick="setPresetCategory('${cat}')" class="px-3 py-1.5 rounded-full text-xs font-bold border transition ${active ? 'bg-orange-600 text-white border-orange-600 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-orange-50'}">${cat}</button>`;
+      }).join('');
+    }
+
+    function renderPresetCards() {
+      const el = document.getElementById('preset-list-cards');
+      if (!el) return;
+      const filtered = activeFilterCategory === 'すべて'
+        ? defaultPresets
+        : defaultPresets.filter(p => p.category === activeFilterCategory);
+
+      el.innerHTML = filtered.map(p => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex justify-between items-start gap-2">
+              <span class="text-[10px] font-bold bg-orange-100 text-orange-800 px-2 py-0.5 rounded">${p.category || 'その他'}</span>
+              <span class="text-xs font-bold text-slate-600">⏱ ${p.duration || 15}分</span>
+            </div>
+            <h3 class="font-bold text-sm text-slate-800 mt-1.5">${p.title}</h3>
+            <p class="text-[11px] text-slate-600 mt-1">${p.skill || ''}</p>
+            <div class="flex flex-wrap gap-2 text-[10px] text-slate-500 mt-1.5">
+              ${p.course ? `<span>🎯 ${p.course}</span>` : ''}
+              ${p.rotation ? `<span>🔄 ${p.rotation}</span>` : ''}
+            </div>
+          </div>
+          <button onclick="addPresetToTargetDay('${p.id}')" class="w-full bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold py-2 rounded-lg transition">
+            ＋ ${presetTargetDay}のメニューに追加
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function addPresetToTargetDay(presetId) {
+      const item = defaultPresets.find(p => p.id === presetId);
+      if (!item) return;
+      if (!weeklySampleData[presetTargetDay]) weeklySampleData[presetTargetDay] = { isOff: false, list: [] };
+      weeklySampleData[presetTargetDay].isOff = false;
+      weeklySampleData[presetTargetDay].list.push(JSON.parse(JSON.stringify(item)));
+      saveWeeklyData();
+      renderWeeklyGrid();
+      showToast(`「${item.title}」を${presetTargetDay}に追加しました！`);
+    }
+
+    /* ==========================================================================
+       モーダル操作（曜日コピー・メニュー新規登録・文字バックアップ復元）
+       ========================================================================== */
+    function openCopyDayModal(day) {
+      copyTargetDayKey = day;
+      const modal = document.getElementById('modal-copy-day');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+    function closeCopyDayModal() {
+      const modal = document.getElementById('modal-copy-day');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+    function toggleDayCopyDateInput() {
+      const val = document.getElementById('copy-source-day').value;
+      document.getElementById('day-copy-date-picker-wrapper').classList.toggle('hidden', val !== 'custom_date');
+    }
+    function executeDayCopy() {
+      const src = document.getElementById('copy-source-day').value;
+      if (src === 'custom_date') {
+        const d = document.getElementById('day-copy-custom-date').value;
+        const all = getAllSchedules();
+        if (!all[d]) { showToast(`${d}のデータが見つかりません`); return; }
+        weeklySampleData[copyTargetDayKey] = { isOff: false, list: JSON.parse(JSON.stringify(all[d].groupA || [])) };
+      } else {
+        const srcData = weeklySampleData[src];
+        if (!srcData) { showToast('コピー元のデータがありません'); return; }
+        weeklySampleData[copyTargetDayKey] = JSON.parse(JSON.stringify(srcData));
+      }
+      saveWeeklyData();
+      renderWeeklyGrid();
+      closeCopyDayModal();
+      showToast(`${copyTargetDayKey}にコピーしました`);
+    }
+
+    function openRegisterMenuModal() {
+      const modal = document.getElementById('modal-register-menu');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+    function closeRegisterMenuModal() {
+      const modal = document.getElementById('modal-register-menu');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+    function saveMasterMenuItem() {
+      const title = document.getElementById('reg-title').value.trim();
+      if (!title) { showToast('練習メニュー名を入力してください'); return; }
+      defaultPresets.push({
+        id: 'p_' + Date.now(),
+        title,
+        category: document.getElementById('reg-category').value,
+        duration: Number(document.getElementById('reg-duration').value) || 15,
+        course: document.getElementById('reg-course').value,
+        rotation: document.getElementById('reg-rotation').value,
+        skill: document.getElementById('reg-skill').value
+      });
+      localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(defaultPresets));
+      document.getElementById('reg-title').value = '';
+      document.getElementById('reg-skill').value = '';
+      closeRegisterMenuModal();
+      renderPresetCards();
+      showToast(`「${title}」を一覧に登録しました`);
+    }
+
+    function generateAIPrompt() {
+      const focus = document.getElementById('ai-focus-input').value;
+      const dur = document.getElementById('ai-duration-input').value;
+      const prompt = `公立中学校のソフトテニス部向けに、以下の条件で練習メニューをCSV形式（ヘッダーなし）で出力してください。\n形式：メニュー名,カテゴリ,時間,伸ばしたい力,球出しコース,交代間隔\n重点テーマ：${focus}\n合計時間：${dur}分`;
+      const ta = document.getElementById('ai-prompt-result');
+      ta.value = prompt;
+      ta.select();
+      try { document.execCommand('copy'); showToast('プロンプトをコピーしました！'); } catch (e) {}
+    }
+
+    function importCSVText() {
+      const raw = document.getElementById('csv-paste-area').value.trim();
+      if (!raw) { showToast('CSVテキストを貼り付けてください'); return; }
+      const lines = raw.split(/\r?\n/).filter(l => l.trim());
+      let added = 0;
+      lines.forEach(line => {
+        const cols = line.split(',').map(c => c.trim());
+        if (cols[0] && cols[0] !== 'メニュー名') {
+          defaultPresets.push({
+            id: 'p_' + Date.now() + '_' + added,
+            title: cols[0],
+            category: cols[1] || 'ストローク・展開力',
+            duration: Number(cols[2]) || 15,
+            skill: cols[3] || '',
+            course: cols[4] || '',
+            rotation: cols[5] || ''
+          });
+          added++;
+        }
+      });
+      localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(defaultPresets));
+      renderPresetCards();
+      showToast(`${added}件のメニューを追加しました！`);
+    }
+
+    function exportCSVFile() {
+      const rows = [['メニュー名', 'カテゴリ', '時間', '伸ばしたい力', '球出しコース', '交代間隔']];
+      defaultPresets.forEach(p => rows.push([p.title, p.category, p.duration, p.skill, p.course, p.rotation]));
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'ソフトテニス練習メニュー一覧.csv';
+      a.click();
+    }
+
+    function copyBackupText() {
+      const payload = { weeklySampleData, defaultPresets, exportedAt: new Date().toISOString() };
+      const ta = document.createElement('textarea');
+      ta.value = JSON.stringify(payload);
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('バックアップ用データをコピーしました！'); } catch (e) { showToast('コピーに失敗しました'); }
+      document.body.removeChild(ta);
+    }
+
+    function openRestoreTextModal() {
+      document.getElementById('restore-text-input').value = '';
+      const modal = document.getElementById('modal-restore-text');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+    function closeRestoreTextModal() {
+      const modal = document.getElementById('modal-restore-text');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+    function executeRestoreFromText() {
+      try {
+        const parsed = JSON.parse(document.getElementById('restore-text-input').value.trim());
+        if (parsed.weeklySampleData) {
+          weeklySampleData = parsed.weeklySampleData;
+          saveWeeklyData();
+        }
+        if (parsed.defaultPresets) {
+          defaultPresets = parsed.defaultPresets;
+          localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(defaultPresets));
+        }
+        renderWeeklyGrid();
+        renderPresetCards();
+        closeRestoreTextModal();
+        showToast('文字からデータを復元しました！');
+      } catch (e) {
+        showToast('データの形式が正しくありません');
+      }
+    }
+
+    /* ==========================================================================
+       コート作戦ボード（Canvas）
+       ========================================================================== */
+    function initCourtBoard() {
+      canvas = document.getElementById('courtCanvas');
+      if (!canvas) return;
+      ctx = canvas.getContext('2d');
+      resetBoard();
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      const onDown = (e) => {
+        const pos = getPos(e);
+        if (currentTool === 'select') {
+          draggedObj = boardObjects.find(o => Math.hypot(o.x - pos.x, o.y - pos.y) <= (o.label === '●' ? 14 : 20)) || null;
+        } else {
+          isDrawing = true;
+          lineStart = pos;
+        }
+      };
+      const onMove = (e) => {
+        if (!draggedObj && !isDrawing) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        if (draggedObj) {
+          draggedObj.x = pos.x;
+          draggedObj.y = pos.y;
+          drawBoard();
+        }
+      };
+      const onUp = (e) => {
+        if (isDrawing && lineStart) {
+          const rect = canvas.getBoundingClientRect();
+          const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+          const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+          const end = {
+            x: (clientX - rect.left) * (canvas.width / rect.width),
+            y: (clientY - rect.top) * (canvas.height / rect.height)
+          };
+          boardLines.push({ from: lineStart, to: end, type: currentTool });
+          drawBoard();
+        }
+        draggedObj = null;
+        isDrawing = false;
+        lineStart = null;
+      };
+
+      canvas.addEventListener('mousedown', onDown);
+      canvas.addEventListener('mousemove', onMove);
+      canvas.addEventListener('mouseup', onUp);
+      canvas.addEventListener('touchstart', onDown, { passive: false });
+      canvas.addEventListener('touchmove', onMove, { passive: false });
+      canvas.addEventListener('touchend', onUp);
+    }
+
+    function renderPresetTargetDayButtons() {
+      const el = document.getElementById('preset-target-day-buttons');
+      if (!el) return;
+      el.innerHTML = ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日', '日曜日'].map(day => {
+        const isActive = presetTargetDay === day;
+        return `<button onclick="setPresetTargetDay('${day}')" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${isActive ? 'bg-orange-600 text-white border-orange-600 shadow-sm' : 'bg-white text-slate-700 border-orange-200 hover:bg-orange-100'}">${day}</button>`;
+      }).join('');
+    }
+
+    function setMode(tool) {
+      currentTool = tool;
+      ['select', 'feed', 'hit', 'move'].forEach(k => {
+        const btn = document.getElementById(`tool-${k}`);
+        if (!btn) return;
+        const active = (tool === 'select' && k === 'select') || tool === `arrow_${k}`;
+        btn.className = active ? 'bg-orange-600 text-white px-3 py-1.5 rounded font-bold' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded font-bold';
+      });
+    }
+
+    function clearLines() { boardLines = []; drawBoard(); }
+
+    function resetBoard() {
+      boardObjects = [
+        { label: 'R前', x: 200, y: 120, color: '#2563eb' },
+        { label: 'L後', x: 400, y: 340, color: '#dc2626' },
+        { label: 'S',   x: 120, y: 340, color: '#f59e0b' },
+        { label: '●',   x: 300, y: 210, color: '#facc15' }
+      ];
+      boardLines = [];
+      drawBoard();
+    }
+
+    function drawBoard() {
+      if (!ctx) return;
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // コートライン
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(80, 30, 440, 360);
+      ctx.beginPath();
+      ctx.moveTo(80, 210); ctx.lineTo(520, 210); // ネット
+      ctx.moveTo(80, 120); ctx.lineTo(520, 120); // サービスライン上
+      ctx.moveTo(80, 300); ctx.lineTo(520, 300); // サービスライン下
+      ctx.moveTo(300, 120); ctx.lineTo(300, 300); // センター
+      ctx.stroke();
+
+      // 矢印
+      boardLines.forEach(l => {
+        ctx.save();
+        ctx.strokeStyle = l.type === 'arrow_feed' ? '#38bdf8' : (l.type === 'arrow_hit' ? '#4ade80' : '#f87171');
+        ctx.lineWidth = 3;
+        if (l.type === 'arrow_move') ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(l.from.x, l.from.y);
+        ctx.lineTo(l.to.x, l.to.y);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 駒
+      boardObjects.forEach(o => {
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, o.label === '●' ? 8 : 16, 0, Math.PI * 2);
+        ctx.fillStyle = o.color;
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        if (o.label !== '●') {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(o.label, o.x, o.y);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
