@@ -3,8 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<!-- ホーム画面追加時の専用アイコン（iPad Safari対応のためJSで180x180 PNGを自動生成） -->
+<link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="">
+<meta name="theme-color" content="#4c1d95">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="試合分析">
 <title>ソフトテニス試合動画・分析アプリ</title>
 <style>
   :root {
@@ -18,11 +22,15 @@
     --accent-blue: #2563eb;
     --accent-red: #dc2626;
     --accent-amber: #d97706;
+    --accent-purple: #7c3aed;
     --border-color: #475569;
   }
   * {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
+  }
+  button, .tab-btn, .player-chip, .time-jump-btn, select, input, textarea {
+    touch-action: manipulation;
   }
   body {
     margin: 0;
@@ -34,14 +42,14 @@
     overscroll-behavior: none;
   }
   header {
-    background-color: #064e3b;
+    background: linear-gradient(135deg, #4c1d95 0%, #312e81 100%);
     padding: 10px 16px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    border-bottom: 2px solid #10b981;
+    border-bottom: 2px solid #8b5cf6;
   }
   header h1 {
     margin: 0;
@@ -60,9 +68,11 @@
     background: rgba(0, 0, 0, 0.35);
     padding: 4px 10px;
     border-radius: 999px;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     font-weight: bold;
-    border: 1px solid rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: #f8fafc;
+    text-decoration: none;
   }
   .badge-serve {
     background: #065f46;
@@ -88,8 +98,8 @@
   }
   .tab-btn.active {
     color: #fff;
-    border-bottom-color: #10b981;
-    background: rgba(16, 185, 129, 0.12);
+    border-bottom-color: #a78bfa;
+    background: rgba(139, 92, 246, 0.16);
   }
   .container {
     padding: 12px;
@@ -116,7 +126,7 @@
   .card-title {
     font-size: 0.95rem;
     font-weight: bold;
-    color: #a7f3d0;
+    color: #c4b5fd;
     margin: 0 0 10px 0;
     display: flex;
     justify-content: space-between;
@@ -175,6 +185,7 @@
   .btn-lime { background: var(--accent-lime); border-color: #bef264; }
   .btn-red { background: var(--accent-red); }
   .btn-amber { background: var(--accent-amber); }
+  .btn-purple { background: var(--accent-purple); }
   .btn-outline {
     background: transparent;
     border: 1px solid var(--border-color);
@@ -365,7 +376,7 @@
     border: 1px solid var(--border-color);
     border-radius: 12px;
     padding: 18px;
-    max-width: 420px;
+    max-width: 440px;
     width: 100%;
     text-align: center;
   }
@@ -375,6 +386,27 @@
     width: 1.2em;
     height: 1.2em;
     flex-shrink: 0;
+  }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #fff;
+    border: 1px solid #a78bfa;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    z-index: 1200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .toast.show {
+    opacity: 1;
   }
 </style>
 </head>
@@ -397,13 +429,14 @@
   </h1>
   <div class="header-badges">
     <span class="badge badge-serve" id="headerServeRate">1stサーブIN率: --% (0/0)</span>
-    <span class="badge" id="offlineBadge">オフライン動作OK</span>
+    <span class="badge" id="offlineBadge">🌐 オンライン</span>
+    <a href="index.html" class="badge">← アプリ一覧</a>
   </div>
 </header>
 
 <div class="tab-bar">
   <button type="button" class="tab-btn active" id="tabBtnAnalyze" onclick="switchTab('analyze')">🎥 動画・タグ記録</button>
-  <button type="button" class="tab-btn" id="tabBtnStats" onclick="switchTab('stats')">📊 分析グラフ・振り返り</button>
+  <button type="button" class="tab-btn" id="tabBtnStats" onclick="switchTab('stats')">📊 分析グラフ・バックアップ</button>
 </div>
 
 <div class="container">
@@ -532,12 +565,19 @@
           </div>
 
           <!-- TARGET PLAYER -->
-          <div style="font-size:0.85rem; color:#cbd5e1; margin-bottom:4px; font-weight:bold;">① 関わった選手を選ぶ:</div>
+          <div style="font-size:0.85rem; color:#cbd5e1; margin-bottom:4px; font-weight:bold; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <span>① 関わった選手を選ぶ:</span>
+            <button type="button" class="btn btn-sm btn-outline" style="min-height:30px; padding:2px 8px; font-size:0.76rem;" onclick="loadRosterFromActivityLog(true)">🔄 活動日誌の名簿を読込</button>
+          </div>
           <div class="player-select-grid" id="playerGrid">
             <button type="button" class="player-chip selected" data-player="自分・前衛" onclick="selectPlayer(this)">自分・前衛</button>
             <button type="button" class="player-chip" data-player="自分・後衛" onclick="selectPlayer(this)">自分・後衛</button>
             <button type="button" class="player-chip" data-player="相手・前衛" onclick="selectPlayer(this)">相手・前衛</button>
             <button type="button" class="player-chip" data-player="相手・後衛" onclick="selectPlayer(this)">相手・後衛</button>
+          </div>
+          <div id="rosterMemberRow" class="hidden" style="margin-top:-4px; margin-bottom:10px;">
+            <div style="font-size:0.78rem; color:#94a3b8; margin-bottom:4px;">📋 活動日誌の部員名簿から選ぶ（タップで選択）:</div>
+            <div id="rosterChips" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
           </div>
 
           <!-- WINNING SHOTS -->
@@ -636,6 +676,18 @@
           </div>
           <div id="copyFeedback" style="color:#6ee7b7; font-size:0.85rem; margin-top:6px;"></div>
         </div>
+
+        <!-- 文字でバックアップ / 復元 -->
+        <div class="card">
+          <div class="card-title"><span>💾 データ移行・文字バックアップ</span></div>
+          <p style="font-size:0.84rem; color:var(--text-muted); margin:0 0 10px 0;">
+            ダウンロードが制限される環境でも、文字でコピー・貼り付けするだけで分析データを別のiPadへ移せます。
+          </p>
+          <div class="controls-row" style="margin-top:0;">
+            <button type="button" class="btn btn-purple" onclick="copyBackupText()">📋 データを文字でコピー</button>
+            <button type="button" class="btn btn-outline" onclick="openRestoreTextModal()">📥 文字から復元</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -652,9 +704,27 @@
   </div>
 </div>
 
+<!-- RESTORE TEXT MODAL -->
+<div id="restoreTextModal" class="modal-backdrop hidden">
+  <div class="modal-box" style="text-align:left;">
+    <h3 style="margin:0 0 8px 0; font-size:1.05rem;">📥 文字からデータを復元</h3>
+    <p style="font-size:0.85rem; color:var(--text-muted); margin:0 0 10px 0;">コピーしたバックアップ用テキストを貼り付けて「復元する」を押してください。</p>
+    <textarea id="restoreTextInput" class="memo-box" style="min-height:120px; font-family:monospace; font-size:0.8rem;" placeholder='{"usPairName": "...", "tags": [...]}'></textarea>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:12px;">
+      <button type="button" class="btn btn-outline" onclick="closeRestoreTextModal()">キャンセル</button>
+      <button type="button" class="btn btn-purple" onclick="executeRestoreFromText()">復元する</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
+
 <script>
   const STORAGE_KEY = 'soft_tennis_video_analyzer_v2';
+  const STORAGE_KEY_ROSTER = 'soft_tennis_club_roster_v1';
   const SERVERS = ['自分・前衛', '相手・前衛', '自分・後衛', '相手・後衛'];
+  let linkedRoster = [];
 
   let state = {
     usPairName: '自分ペア (前衛・後衛)',
@@ -685,8 +755,123 @@
   const canvasEl = document.getElementById('drawCanvas');
   const ctx = canvasEl.getContext('2d');
 
+  // ホーム画面追加時の専用アイコン（180x180 PNG：パープル背景＋カメラ＋「試合分析」）
+  function generateAppleTouchIconPNG() {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 180;
+      c.height = 180;
+      const g = c.getContext('2d');
+
+      const grad = g.createLinearGradient(0, 0, 180, 180);
+      grad.addColorStop(0, '#7c3aed');
+      grad.addColorStop(1, '#312e81');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 180, 180);
+
+      // 外枠の薄いアクセントリング
+      g.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      g.lineWidth = 6;
+      g.strokeRect(10, 10, 160, 160);
+
+      // カメラ本体（roundRect非対応ブラウザも考慮して矩形＋角丸で描画）
+      g.fillStyle = '#ffffff';
+      const x = 36, y = 42, w = 78, h = 58, r = 12;
+      g.beginPath();
+      g.moveTo(x + r, y);
+      g.lineTo(x + w - r, y);
+      g.quadraticCurveTo(x + w, y, x + w, y + r);
+      g.lineTo(x + w, y + h - r);
+      g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      g.lineTo(x + r, y + h);
+      g.quadraticCurveTo(x, y + h, x, y + h - r);
+      g.lineTo(x, y + r);
+      g.quadraticCurveTo(x, y, x + r, y);
+      g.closePath();
+      g.fill();
+
+      // カメラレンズ三角
+      g.beginPath();
+      g.moveTo(116, 62);
+      g.lineTo(148, 44);
+      g.lineTo(148, 98);
+      g.lineTo(116, 80);
+      g.closePath();
+      g.fill();
+
+      // 中央の録画ドット（赤＋白縁）
+      g.fillStyle = '#ef4444';
+      g.beginPath();
+      g.arc(75, 71, 13, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#fee2e2';
+      g.lineWidth = 2.5;
+      g.stroke();
+
+      // 下部ラベル
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 31px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('試合分析', 90, 142);
+
+      const link = document.getElementById('appleTouchIcon');
+      if (link) link.href = c.toDataURL('image/png');
+    } catch (e) {}
+  }
+
+  // 活動日誌アプリ（soft_tennis_log.html）の部員名簿を自動読み込み
+  function loadRosterFromActivityLog(showNotice) {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_ROSTER);
+      linkedRoster = raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      linkedRoster = [];
+    }
+
+    const row = document.getElementById('rosterMemberRow');
+    const container = document.getElementById('rosterChips');
+    if (!row || !container) return;
+
+    if (!linkedRoster || linkedRoster.length === 0) {
+      row.classList.add('hidden');
+      container.innerHTML = '';
+      if (showNotice) showToast('活動日誌に部員名簿が見つかりませんでした');
+      return;
+    }
+
+    row.classList.remove('hidden');
+    container.innerHTML = linkedRoster.map(m => {
+      const label = `${m.name}`;
+      const isSelected = state.selectedPlayer === label;
+      return `<button type="button" class="player-chip ${isSelected ? 'selected' : ''}" data-player="${label.replace(/"/g, '&quot;')}" style="min-height:36px; padding:4px 10px; font-size:0.82rem;" onclick="selectPlayer(this)">${label}</button>`;
+    }).join('');
+
+    if (showNotice) showToast(`${linkedRoster.length}名の部員名簿を読み込みました！`);
+  }
+
+  function updateNetworkBadge() {
+    const el = document.getElementById('offlineBadge');
+    if (!el) return;
+    el.textContent = navigator.onLine ? '🌐 オンライン' : '📴 オフライン';
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
   // 初期化処理
   function init() {
+    generateAppleTouchIconPNG();
+    updateNetworkBadge();
+    window.addEventListener('online', updateNetworkBadge);
+    window.addEventListener('offline', updateNetworkBadge);
+
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
@@ -704,6 +889,7 @@
       btn.classList.toggle('selected', btn.dataset.player === state.selectedPlayer);
     });
 
+    loadRosterFromActivityLog(false);
     updateScoreDisplay();
     updateServerDisplay();
     renderTimeline();
@@ -1174,10 +1360,64 @@
     try {
       document.execCommand('copy');
       document.getElementById('copyFeedback').textContent = '✅ クリップボードにコピーしました！そのままClassroomや連絡帳に貼り付けられます。';
+      showToast('レポートをコピーしました！');
     } catch (e) {
       document.getElementById('copyFeedback').textContent = 'コピーに失敗しました。手動で選択してコピーしてください。';
     }
     document.body.removeChild(ta);
+  }
+
+  // 文字バックアップ（ダウンロード不要のデータ移行）
+  function copyBackupText() {
+    saveState();
+    const ta = document.createElement('textarea');
+    ta.value = JSON.stringify(state);
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, 999999);
+    try {
+      document.execCommand('copy');
+      showToast('バックアップデータを文字でコピーしました！');
+    } catch (e) {
+      showToast('コピーに失敗しました');
+    }
+    document.body.removeChild(ta);
+  }
+
+  function openRestoreTextModal() {
+    document.getElementById('restoreTextInput').value = '';
+    document.getElementById('restoreTextModal').classList.remove('hidden');
+  }
+
+  function closeRestoreTextModal() {
+    document.getElementById('restoreTextModal').classList.add('hidden');
+  }
+
+  function executeRestoreFromText() {
+    try {
+      const parsed = JSON.parse(document.getElementById('restoreTextInput').value.trim());
+      if (parsed && Array.isArray(parsed.tags)) {
+        state = Object.assign(state, parsed);
+        document.getElementById('usPairName').value = state.usPairName || '自分ペア (前衛・後衛)';
+        document.getElementById('oppPairName').value = state.oppPairName || '相手ペア';
+        document.getElementById('matchFormat').value = state.matchFormat || 5;
+        document.getElementById('reflectionMemo').value = state.memo || '';
+        updateScoreDisplay();
+        updateServerDisplay();
+        updateServeHeaderBadge();
+        renderTimeline();
+        renderStats();
+        saveState();
+        closeRestoreTextModal();
+        showToast('文字からデータを復元しました！');
+      } else {
+        showToast('正しいバックアップデータではありません');
+      }
+    } catch (e) {
+      showToast('データの形式が正しくありません');
+    }
   }
 
   // CSV出力
