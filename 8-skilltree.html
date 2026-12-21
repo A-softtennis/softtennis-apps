@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ソフトテニス部 技術チェック＆スキルツリー</title>
+  <!-- ホーム画面追加時の専用アイコン（iPad Safari対応のためJSで180x180 PNGを自動生成してセット） -->
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="">
+  <style>
+    /* ==========================================================================
+       ベースデザイン・カラー変数（屋外コートのiPad・Chromebookでも見やすい高コントラスト）
+       ========================================================================== */
+    :root {
+      --court-green: #1b6b45;
+      --court-green-dark: #124d31;
+      --court-green-light: #e6f4ed;
+      --tennis-ball: #c5e11d;
+      --gold-star: #f59e0b;
+      --gold-bg: #fef3c7;
+      --gold-border: #f59e0b;
+      --practice-blue: #0284c7;
+      --practice-bg: #e0f2fe;
+      --practice-border: #38bdf8;
+      --bg-body: #f1f5f3;
+      --bg-card: #ffffff;
+      --text-main: #18221d;
+      --text-muted: #52635a;
+      --border-color: #d0dbd5;
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.09);
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding-bottom: 80px;
+    }
+
+    /* ==========================================================================
+       ヘッダー
+       ========================================================================== */
+    header {
+      background: linear-gradient(135deg, var(--court-green) 0%, var(--court-green-dark) 100%);
+      color: #ffffff;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-md);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-top {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .app-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-icon {
+      width: 30px;
+      height: 30px;
+      background-color: var(--tennis-ball);
+      color: var(--court-green-dark);
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.05rem;
+      box-shadow: inset -2px -2px 4px rgba(0,0,0,0.2);
+      flex-shrink: 0;
+    }
+
+    .header-status-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      font-size: 0.82rem;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 5px 11px;
+      border-radius: 999px;
+      color: #e2f5ea;
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       コンテナ・部員選択＆ランクバー
+       ========================================================================== */
+    .container {
+      max-width: 1120px;
+      margin: 16px auto;
+      padding: 0 14px;
+    }
+
+    .player-selector-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+      margin-bottom: 16px;
+    }
+
+    .selector-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .gender-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .gender-btn {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-color);
+      background: #f8faf9;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .gender-btn.active {
+      background: var(--court-green);
+      color: #ffffff;
+      border-color: var(--court-green);
+    }
+
+    .member-select-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 240px;
+      max-width: 420px;
+    }
+
+    select, input[type="text"], textarea {
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1.5px solid var(--border-color);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      color: var(--text-main);
+      background: #ffffff;
+      width: 100%;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--court-green);
+      box-shadow: 0 0 0 3px rgba(27, 107, 69, 0.18);
+    }
+
+    /* ランク・進捗ダッシュボード */
+    .rank-dashboard {
+      background: linear-gradient(135deg, #134e32 0%, #1d744b 100%);
+      color: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    @media (max-width: 680px) {
+      .rank-dashboard {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .rank-badge-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--tennis-ball);
+      letter-spacing: 0.04em;
+    }
+
+    .rank-title {
+      font-size: 1.4rem;
+      font-weight: 900;
+      margin: 2px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-bar-wrap {
+      background: rgba(255, 255, 255, 0.2);
+      height: 14px;
+      border-radius: 999px;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .progress-bar-fill {
+      background: linear-gradient(90deg, var(--tennis-ball) 0%, #fde047 100%);
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .player-stats-boxes {
+      display: flex;
+      gap: 10px;
+    }
+
+    .stat-mini-box {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      padding: 8px 14px;
+      text-align: center;
+      min-width: 82px;
+    }
+
+    .stat-mini-num {
+      font-size: 1.35rem;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+
+    .stat-mini-label {
+      font-size: 0.75rem;
+      opacity: 0.9;
+    }
+
+    /* ==========================================================================
+       メインタブ
+       ========================================================================== */
+    .tab-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+      background: #e2e8e4;
+      padding: 6px;
+      border-radius: var(--radius-lg);
+    }
+
+    @media (max-width: 640px) {
+      .tab-nav {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .tab-btn {
+      min-height: 46px;
+      border: none;
+      background: transparent;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: var(--court-green-dark);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       カード・ボタン共通
+       ========================================================================== */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #eef2ef;
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--court-green-dark);
+    }
+
+    .btn {
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s, background-color 0.15s;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background-color: var(--court-green);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background-color: #eef2ef;
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-danger {
+      background-color: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 5px 11px;
+      font-size: 0.84rem;
+    }
+
+    /* ==========================================================================
+       TAB 1: スキルツリー＆ステップ表
+       ========================================================================== */
+    .category-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .cat-pill {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-color);
+      background: #ffffff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .cat-pill.active {
+      background: var(--court-green);
+      color: #ffffff;
+      border-color: var(--court-green);
+    }
+
+    /* 状態絞り込みバー（未合格のみ・練習中のみ・未挑戦のみ） */
+    .status-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: #f4f7f5;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+
+    .status-filter-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .st-pill {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-color);
+      background: #ffffff;
+      font-weight: 700;
+      font-size: 0.83rem;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .st-pill.active {
+      background: #1e293b;
+      color: #ffffff;
+      border-color: #1e293b;
+    }
+
+    .st-pill.active[data-st="incomplete"] {
+      background: #b91c1c;
+      border-color: #b91c1c;
+    }
+
+    .st-pill.active[data-st="practicing"] {
+      background: var(--practice-blue);
+      border-color: var(--practice-blue);
+    }
+
+    .st-pill.active[data-st="unstarted"] {
+      background: #475569;
+      border-color: #475569;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: #f8faf9;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      align-items: center;
+    }
+
+    .skill-category-section {
+      margin-bottom: 24px;
+    }
+
+    .skill-cat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--court-green-light);
+      color: var(--court-green-dark);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 1rem;
+      margin-bottom: 10px;
+      border-left: 5px solid var(--court-green);
+    }
+
+    .skill-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .skill-card {
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      background: #ffffff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      transition: transform 0.1s, box-shadow 0.15s;
+      user-select: none;
+    }
+
+    .skill-card:active {
+      transform: scale(0.98);
+    }
+
+    /* 状態別スタイル：練習中 */
+    .skill-card[data-state="practicing"] {
+      background-color: var(--practice-bg);
+      border-color: var(--practice-border);
+    }
+
+    /* 状態別スタイル：合格クリア */
+    .skill-card[data-state="cleared"] {
+      background-color: var(--gold-bg);
+      border-color: var(--gold-border);
+      box-shadow: 0 3px 10px rgba(245, 158, 11, 0.18);
+    }
+
+    .skill-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .skill-level-tag {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #eef2ef;
+      color: var(--text-muted);
+    }
+
+    .skill-card[data-state="cleared"] .skill-level-tag {
+      background: #fde68a;
+      color: #92400e;
+    }
+
+    .skill-status-badge {
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    .skill-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .skill-desc {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .skill-meta-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: #92400e;
+      font-weight: 700;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(0, 0, 0, 0.12);
+    }
+
+    .btn-witness {
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid #d97706;
+      color: #92400e;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       TAB 2: 今月の目標・振り返り提出
+       ========================================================================== */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-weight: 800;
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .export-preview {
+      width: 100%;
+      min-height: 210px;
+      font-family: monospace, sans-serif;
+      font-size: 0.9rem;
+      background: #f8faf9;
+      line-height: 1.55;
+    }
+
+    /* ==========================================================================
+       TAB 3: チーム全員の進捗一覧
+       ========================================================================== */
+    .team-table-wrap {
+      overflow-x: auto;
+    }
+
+    .team-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    .team-table th, .team-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .team-table th {
+      background: #f8faf9;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .mini-bar-bg {
+      background: #e2e8e4;
+      height: 10px;
+      border-radius: 999px;
+      width: 110px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    .mini-bar-fill {
+      background: var(--court-green);
+      height: 100%;
+    }
+
+    /* ==========================================================================
+       TAB 4: 部員名簿・データ管理
+       ========================================================================== */
+    .roster-form {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr auto;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .roster-form {
+        grid-template-columns: 1fr 1fr;
+      }
+      .roster-form input[type="text"],
+      .roster-form button {
+        grid-column: span 2;
+      }
+    }
+
+    /* ==========================================================================
+       トースト通知・モーダル（alert/confirm代替）
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #18221d;
+      color: #ffffff;
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.94rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      z-index: 999;
+      opacity: 0;
+      transition: all 0.25s ease;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+    }
+
+    .modal-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .modal-message {
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      font-size: 0.94rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ヘッダー -->
+  <header>
+    <div class="header-top">
+      <div class="app-title">
+        <span class="badge-icon" aria-hidden="true">★</span>
+        ソフトテニス部 技術チェック＆スキルツリー
+      </div>
+      <div class="header-status-group">
+        <div class="status-pill" id="networkStatus">🌐 オンライン</div>
+        <div class="status-pill" id="saveStatus">自動保存済み ✓</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- 部員選択＆ランクカード -->
+    <section class="player-selector-card" aria-label="選手選択と達成ランク">
+      <div class="selector-top-row">
+        <div class="gender-tabs" id="genderFilterTabs">
+          <button type="button" class="gender-btn active" data-gender="all" onclick="setGenderFilter('all')">全員</button>
+          <button type="button" class="gender-btn" data-gender="男子" onclick="setGenderFilter('男子')">男子</button>
+          <button type="button" class="gender-btn" data-gender="女子" onclick="setGenderFilter('女子')">女子</button>
+        </div>
+
+        <div class="member-select-box">
+          <label for="currentMemberSelect" style="font-weight:800; font-size:0.9rem; white-space:nowrap;">選手：</label>
+          <select id="currentMemberSelect" onchange="onSelectMember(this.value)"></select>
+        </div>
+      </div>
+
+      <!-- ランク・達成メーター -->
+      <div class="rank-dashboard">
+        <div>
+          <div class="rank-badge-label" id="playerProfileLabel">現在のプレイヤーランク</div>
+          <div class="rank-title" id="playerRankTitle">Lv.1 ルーキー（スタート！）</div>
+          <div class="progress-bar-wrap" aria-label="達成率バー">
+            <div class="progress-bar-fill" id="playerProgressBar"></div>
+          </div>
+          <div style="font-size:0.82rem; margin-top:5px; opacity:0.9;" id="playerProgressText">
+            クリア数: 0 / 84項目（0%）
+          </div>
+        </div>
+
+        <div class="player-stats-boxes">
+          <div class="stat-mini-box">
+            <div class="stat-mini-num" style="color:#fde047;" id="statClearedCount">0</div>
+            <div class="stat-mini-label">⭐ 合格クリア</div>
+          </div>
+          <div class="stat-mini-box">
+            <div class="stat-mini-num" style="color:#7dd3fc;" id="statPracticingCount">0</div>
+            <div class="stat-mini-label">🔥 練習中</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- タブナビゲーション -->
+    <nav class="tab-nav" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="tree" onclick="switchTab('tree')">
+        🌳 スキルツリー
+      </button>
+      <button type="button" class="tab-btn" data-tab="goal" onclick="switchTab('goal')">
+        ✍️ 目標・提出シート
+      </button>
+      <button type="button" class="tab-btn" data-tab="team" onclick="switchTab('team')">
+        📊 チーム全員の進捗
+      </button>
+      <button type="button" class="tab-btn" data-tab="manage" onclick="switchTab('manage')">
+        👥 名簿・オフライン保存
+      </button>
+    </nav>
+
+    <!-- ========================================================================
+         TAB 1: 技術チェック＆スキルツリー
+         ======================================================================== -->
+    <section id="tab-tree" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">技術＆フォームチェック表（全84項目・タップで記録）</h2>
+          <span style="font-size:0.84rem; color:var(--text-muted); font-weight:700;">
+            STEP1〜3:基本フォーム → STEP4〜6:3本連続 → STEP7〜12:連続ラリー・応用
+          </span>
+        </div>
+
+        <div class="category-pills" id="categoryPills">
+          <button type="button" class="cat-pill active" data-cat="all" onclick="setCategoryFilter('all')">すべて表示 (84)</button>
+          <button type="button" class="cat-pill" data-cat="basic" onclick="setCategoryFilter('basic')">🏃 構え・フットワーク (12)</button>
+          <button type="button" class="cat-pill" data-cat="forehand" onclick="setCategoryFilter('forehand')">🎾 フォアハンド (12)</button>
+          <button type="button" class="cat-pill" data-cat="backhand" onclick="setCategoryFilter('backhand')">🔄 バックハンド (12)</button>
+          <button type="button" class="cat-pill" data-cat="volley" onclick="setCategoryFilter('volley')">⚡ ボレー・スマッシュ (12)</button>
+          <button type="button" class="cat-pill" data-cat="serve" onclick="setCategoryFilter('serve')">🚀 サーブ (12)</button>
+          <button type="button" class="cat-pill" data-cat="receive" onclick="setCategoryFilter('receive')">🛡️ レシーブ (12)</button>
+          <button type="button" class="cat-pill" data-cat="tactics" onclick="setCategoryFilter('tactics')">🧠 試合・ダブルス戦術 (12)</button>
+        </div>
+
+        <!-- 状態絞り込みフィルター -->
+        <div class="status-filter-bar" id="statusFilterBar">
+          <span class="status-filter-label">🔍 表示絞り込み：</span>
+          <button type="button" class="st-pill active" data-st="all" onclick="setStatusFilter('all')">すべて</button>
+          <button type="button" class="st-pill" data-st="incomplete" onclick="setStatusFilter('incomplete')">📌 未合格のみ（練習中＋未挑戦）</button>
+          <button type="button" class="st-pill" data-st="practicing" onclick="setStatusFilter('practicing')">🔥 練習中のみ</button>
+          <button type="button" class="st-pill" data-st="unstarted" onclick="setStatusFilter('unstarted')">⬜ 未挑戦のみ</button>
+        </div>
+
+        <div class="legend-bar">
+          <span>カードをタップして切り替え：</span>
+          <span>⬜ 未挑戦</span>
+          <span>→</span>
+          <span style="color:var(--practice-blue);">🔥 練習中（重点課題）</span>
+          <span>→</span>
+          <span style="color:#b45309;">⭐ 合格クリア！（達成日・チェック者記録）</span>
+        </div>
+
+        <div id="skillTreeContainer">
+          <!-- JSでスキルツリーを描画 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 2: 個人目標＆振り返り提出シート
+         ======================================================================== -->
+    <section id="tab-goal" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">個人目標・月間振り返りシート</h2>
+          <button type="button" class="btn btn-primary" onclick="copyStudentReport()">
+            📋 提出用テキストをコピー
+          </button>
+        </div>
+
+        <div class="form-group" style="max-width: 240px;">
+          <label class="form-label" for="reportMonthSelect">提出対象月（Googleフォーム用）</label>
+          <select id="reportMonthSelect" onchange="updateStudentReportPreview()">
+            <option value="4月分">4月分</option>
+            <option value="5月分">5月分</option>
+            <option value="6月分">6月分</option>
+            <option value="7月分">7月分</option>
+            <option value="8月分">8月分</option>
+            <option value="9月分">9月分</option>
+            <option value="10月分">10月分</option>
+            <option value="11月分">11月分</option>
+            <option value="12月分">12月分</option>
+            <option value="1月分">1月分</option>
+            <option value="2月分">2月分</option>
+            <option value="3月分">3月分</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="goalMonthlyInput">今月の重点目標（大会・練習試合に向けて）</label>
+          <input type="text" id="goalMonthlyInput" placeholder="例：バックハンドでシュート3本連続成功と、セカンドサーブ10球連続を合格させる！" oninput="savePlayerNotes()">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="goalReflectionInput">できるようになったこと・次の課題メモ</label>
+          <textarea id="goalReflectionInput" rows="4" placeholder="フォームで意識して良くなった点や、次に練習したいステップを書いておこう。" oninput="savePlayerNotes()"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">顧問の先生への提出用テキスト（自動でスキル達成状況が入ります）</label>
+          <textarea id="studentReportPreview" class="export-preview" readonly></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 3: チーム全員の進捗一覧（顧問・キャプテン確認用）
+         ======================================================================== -->
+    <section id="tab-team" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">部員全員のスキル達成状況一覧</h2>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="downloadTeamCSV()">
+            一覧をCSVでダウンロード
+          </button>
+        </div>
+        <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:12px;">
+          共有iPadで全員分を記録している場合、部員ごとの達成率・現在のランク・練習中の重点課題を一覧で確認できます。名前をタップするとその選手の画面に切り替わります。
+        </p>
+
+        <div class="team-table-wrap">
+          <table class="team-table">
+            <thead>
+              <tr>
+                <th>男女</th>
+                <th>学年</th>
+                <th>名前</th>
+                <th>現在のランク</th>
+                <th>クリア数（達成率）</th>
+                <th>今月の重点目標</th>
+              </tr>
+            </thead>
+            <tbody id="teamProgressTableBody">
+              <!-- JSで一覧生成 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 4: 部員名簿・オフライン保存
+         ======================================================================== -->
+    <section id="tab-manage" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">オフライン保存・データバックアップ</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="downloadOfflineApp()">
+              📱 オフライン用アプリ本体を保存
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportBackupJSON()">
+              データバックアップ
+            </button>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              データ復元
+              <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)">
+            </label>
+          </div>
+        </div>
+        <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.6;">
+          ・同じiPadやChromebookで「活動日誌アプリ」を使っている場合、<strong>部員名簿は自動的に共通連携</strong>されます。<br>
+          ・外部通信を一切使わない単一HTMLファイルなので、端末に保存すればWi-Fiのないコートでもそのまま使えます。
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">部員名簿の追加・編集</h2>
+        </div>
+
+        <div class="roster-form">
+          <input type="text" id="newMemberName" placeholder="部員の名前（例：鈴木 健太）">
+          <select id="newMemberGender">
+            <option value="男子" selected>男子</option>
+            <option value="女子">女子</option>
+          </select>
+          <select id="newMemberGrade">
+            <option value="3">3年生</option>
+            <option value="2" selected>2年生</option>
+            <option value="1">1年生</option>
+          </select>
+          <select id="newMemberPos">
+            <option value="前衛">前衛</option>
+            <option value="後衛">後衛</option>
+            <option value="未定">未定</option>
+          </select>
+          <button type="button" class="btn btn-primary" onclick="addMember()">＋ 追加</button>
+        </div>
+
+        <div class="team-table-wrap">
+          <table class="team-table">
+            <thead>
+              <tr>
+                <th>男女</th>
+                <th>学年</th>
+                <th>名前</th>
+                <th>ポジション</th>
+                <th style="width:90px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="rosterManageTableBody">
+              <!-- JSで生成 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast"></div>
+
+  <!-- チェック者（見届け人）入力モーダル -->
+  <div id="witnessModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-title">⭐ 合格チェックの記録</div>
+      <div class="modal-message" id="witnessModalSkillName">
+        この項目を見届けてくれた先輩・ペア・顧問の名前を記録できます（空欄でもOK）。
+      </div>
+      <input type="text" id="witnessNameInput" placeholder="例：佐藤先輩、ペアの田中、顧問 など">
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeWitnessModal()">閉じる</button>
+        <button type="button" class="btn btn-primary" onclick="saveWitnessName()">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 削除確認モーダル -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-title" id="modalTitle">確認</div>
+      <div class="modal-message" id="modalMessage">よろしいですか？</div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeConfirmModal()">キャンセル</button>
+        <button type="button" class="btn btn-danger" id="modalConfirmBtn">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       ストレージキー（活動日誌アプリと部員名簿キーを共通化）
+       ========================================================================== */
+    const STORAGE_KEY_ROSTER = 'soft_tennis_club_roster_v1';
+    const STORAGE_KEY_SKILLS = 'soft_tennis_club_skills_v1';
+
+    const SAMPLE_ROSTER = [
+      { id: 'm1', name: '佐藤 翔太', gender: '男子', grade: '3', pos: '前衛' },
+      { id: 'm2', name: '鈴木 大輝', gender: '男子', grade: '3', pos: '後衛' },
+      { id: 'm3', name: '高橋 美咲', gender: '女子', grade: '3', pos: '前衛' },
+      { id: 'm4', name: '田中 陽菜', gender: '女子', grade: '3', pos: '後衛' },
+      { id: 'm5', name: '伊藤 陽向', gender: '男子', grade: '2', pos: '前衛' },
+      { id: 'm6', name: '渡辺 陸',   gender: '男子', grade: '2', pos: '後衛' },
+      { id: 'm7', name: '山本 結衣', gender: '女子', grade: '2', pos: '前衛' },
+      { id: 'm8', name: '中村 葵',   gender: '女子', grade: '2', pos: '後衛' },
+      { id: 'm9', name: '小林 樹',   gender: '男子', grade: '1', pos: '未定' },
+      { id: 'm10', name: '加藤 凛',  gender: '女子', grade: '1', pos: '未定' }
+    ];
+
+    /* ==========================================================================
+       ソフトテニス 技術＆フォーム・ステップ項目マスター（全7分野・全84項目）
+       前半：基本フォーム → 中盤：3本連続成功・基礎球種 → 後半：連続ラリー・実戦応用
+       ========================================================================== */
+    const SKILL_CATEGORIES = [
+      { id: 'basic',    name: '🏃 構え・グリップ・フットワーク' },
+      { id: 'forehand', name: '🎾 フォアハンド・ストローク' },
+      { id: 'backhand', name: '🔄 バックハンド・ストローク' },
+      { id: 'volley',   name: '⚡ ボレー・スマッシュ' },
+      { id: 'serve',    name: '🚀 サーブ' },
+      { id: 'receive',  name: '🛡️ レシーブ' },
+      { id: 'tactics',  name: '🧠 試合・ダブルス戦術＆メンタル' }
+    ];
+
+    const SKILLS = [
+      // 1. 構え・グリップ・フットワーク（12項目：基本フォーム → 3本連続 → 20本・50本連続）
+      { id: 'b1',  cat: 'basic', lv: 1,  title: '正しいグリップとレディポジション（構え）', desc: 'イースタン/ウエスタンを正しく握り、ラケットを体の正面に立てて構えられる' },
+      { id: 'b2',  cat: 'basic', lv: 2,  title: '母指球重心と膝のクッション（パワーポジション）', desc: 'かかとが浮くくらい前傾で母指球に重心を置き、膝を柔らかく曲げて構えられる' },
+      { id: 'b3',  cat: 'basic', lv: 3,  title: 'スプリットステップのタイミング習得', desc: '相手がボールを打つ瞬間に軽くジャンプして着地し、一歩目の反応を速くできる' },
+      { id: 'b4',  cat: 'basic', lv: 4,  title: '自分でのボール突き（リフティング）10回連続成功', desc: 'ラケット面を上にして、ボールを落とさずに10回連続で真上に突くことができる' },
+      { id: 'b5',  cat: 'basic', lv: 5,  title: 'ワンバウンドの壁打ち・手出しキャッチ 3本連続成功', desc: 'ボールの落下点に素早く移動し、膝を使って3本連続で正確に返球できる' },
+      { id: 'b6',  cat: 'basic', lv: 6,  title: 'ショート乱打 5本連続ラリー達成（初心者クリア）', desc: 'サービスライン内で力まず面を安定させ、ペアと5本連続でラリーを続けられる' },
+      { id: 'b7',  cat: 'basic', lv: 7,  title: '細かなステップでの打点距離の調整', desc: '大股で突っ込まず、小さなステップでボールとの適切な距離を作って止まれる' },
+      { id: 'b8',  cat: 'basic', lv: 8,  title: '打球時の体幹の軸と目線の固定（頭がブレない）', desc: 'インパクトの瞬間に顔や頭が上下左右にブレず、打点を見続けて打てる' },
+      { id: 'b9',  cat: 'basic', lv: 9,  title: '打った後の素早いリカバリー（ホーム戻り）', desc: 'スイング後に立ち止まらず、サイドステップで次のコースへ素早く戻れる' },
+      { id: 'b10', cat: 'basic', lv: 10, title: 'ショート乱打 20本連続ラリー達成', desc: 'ステップと膝のクッションを保ったまま、20本連続でミスなくラリーができる' },
+      { id: 'b11', cat: 'basic', lv: 11, title: 'ショート乱打 50本連続ラリー達成', desc: '集中力を切らさず、安定したフォームで50本連続のショート乱打ができる' },
+      { id: 'b12', cat: 'basic', lv: 12, title: '前後左右の振り回し10球連続返球（フットワーク耐久）', desc: '前後左右に振られてもスプリットステップと低い姿勢で10球連続で返球できる' },
+
+      // 2. フォアハンド・ストローク（12項目：初心者フォーム → 3本連続 → 球種 → 連続ラリー順）
+      { id: 'f1',  cat: 'forehand', lv: 1,  title: '横向き準備と左手のリード', desc: 'ボールが来る前に素早く体を横向きにし、左手を前に出してボールとの距離を測れる' },
+      { id: 'f2',  cat: 'forehand', lv: 2,  title: '腰の回転と体の前でのインパクト', desc: '後ろ足から前足へ踏み込みながら腰を回し、体より前の打点でラケット面を真っすぐ当てられる' },
+      { id: 'f3',  cat: 'forehand', lv: 3,  title: '肩の上まで振り切るフォロースルー', desc: '打った後にスイングを止めず、反対側の肩の上まで大きくラケットを振り抜ける' },
+      { id: 'f4',  cat: 'forehand', lv: 4,  title: '手出し球のフォア打ち 3本連続イン成功', desc: '近くからの手出しボールを、焦らずフォームを意識して3本連続で相手コートに入れられる' },
+      { id: 'f5',  cat: 'forehand', lv: 5,  title: '手出し球（一本打ち）でコート内に返球（10球中7球）', desc: '手出し・一本打ちのボールを、安定したスイングで7割以上コートに入れられる' },
+      { id: 'f6',  cat: 'forehand', lv: 6,  title: 'ベースラインからのフォア乱打 5本連続成功', desc: '後ろのベースラインから大きく振り切り、5本連続でラリーを繋げられる' },
+      { id: 'f7',  cat: 'forehand', lv: 7,  title: 'フォアハンドでシュートボール 3本連続成功', desc: 'ネットの少し上を通す低い軌道で、相手コートの深い位置まで伸びるシュートが3本連続で打てる' },
+      { id: 'f8',  cat: 'forehand', lv: 8,  title: 'フォアハンドでロビング 3本連続成功', desc: '膝を落として下から上へ運び、相手前衛の頭上を越えてベースライン付近に落ちる高いロブが3本連続で打てる' },
+      { id: 'f9',  cat: 'forehand', lv: 9,  title: 'フォアハンド・ストレート乱打 10本連続成功', desc: 'フォームを崩さずに、ベースラインからストレート方向へ10本連続でラリーを続けられる' },
+      { id: 'f10', cat: 'forehand', lv: 10, title: 'フォアハンド・クロス乱打 20本連続成功', desc: '深いバウンドを意識して、クロス乱打を20本連続でミスなく続けられる' },
+      { id: 'f11', cat: 'forehand', lv: 11, title: '深いコース狙い（サービスラインより奥へ5本連続）', desc: '浅くならずにサービスラインより後ろの深いエリアへ5本連続で打ち込める' },
+      { id: 'f12', cat: 'forehand', lv: 12, title: 'クロス・ストレートの打ち分け（10球中8球成功）', desc: '同じ構えから狙ったコース（クロス／ストレート）へ8割以上の確率で打ち分けられる' },
+
+      // 3. バックハンド・ストローク（12項目：初心者フォーム → 3本連続 → 球種 → 連続ラリー順）
+      { id: 'bk1',  cat: 'backhand', lv: 1,  title: 'バックハンドの深い横向き準備', desc: 'グリップは変えず素早く肩を入れて横向きを作り、背中が少し相手に見えるくらい深く準備できる' },
+      { id: 'bk2',  cat: 'backhand', lv: 2,  title: '脇を締めた準備と前足の踏み込み', desc: '脇を締めてラケットヘッドを立てて準備し、前足をしっかり踏み込んで打点に入れる' },
+      { id: 'bk3',  cat: 'backhand', lv: 3,  title: '前方の打点と大きなフォロースルー', desc: '体より前でボールを捉え、背中が反り返らず打球方向へ大きく振り抜ける' },
+      { id: 'bk4',  cat: 'backhand', lv: 4,  title: '手出し球のバック打ち 3本連続イン成功', desc: '近くからの手出しバックハンドを、面を安定させて3本連続で相手コートに入れられる' },
+      { id: 'bk5',  cat: 'backhand', lv: 5,  title: 'バックハンド手出し球の連続返球（10球中7球成功）', desc: '手出し・一本打ちのバックハンドをフォームを崩さずに7割以上コート内へ返せる' },
+      { id: 'bk6',  cat: 'backhand', lv: 6,  title: 'バックハンド・クロス乱打 5本連続成功', desc: 'ベースラインからバックハンドだけで5本連続ラリーを繋げられる' },
+      { id: 'bk7',  cat: 'backhand', lv: 7,  title: 'バックハンドでシュートボール 3本連続成功', desc: '面が上を向きすぎないよう厚く当て、相手コートの奥まで伸びる低いシュートボールが3本連続で打てる' },
+      { id: 'bk8',  cat: 'backhand', lv: 8,  title: 'バックハンドでロビング 3本連続成功', desc: '膝をしっかり落としてボールの下にラケットを入れ、相手前衛を越す高いロビングが3本連続で打てる' },
+      { id: 'bk9',  cat: 'backhand', lv: 9,  title: 'バックハンド・クロス乱打 10本連続成功', desc: 'バックハンドだけで相手と10本連続でクロスラリーを続けることができる' },
+      { id: 'bk10', cat: 'backhand', lv: 10, title: 'バックハンド・クロス乱打 20本連続成功', desc: 'ネットミスせず深い軌道を保ち、バックハンドだけで20本連続ラリーを達成できる' },
+      { id: 'bk11', cat: 'backhand', lv: 11, title: 'バックハンドのストレート展開 5本連続成功', desc: 'クロスだけでなくストレート方向へもバックハンドで5本連続で打ち分けられる' },
+      { id: 'bk12', cat: 'backhand', lv: 12, title: 'フォア・バック交互の切り返しラリー 15本連続', desc: 'フォアとバックを交互に打つ振り回し練習で、素早いフットワークと面の切り替えで15本連続で返せる' },
+
+      // 4. ボレー・スマッシュ（12項目：ポジション・基本フォーム → 3本連続 → 連続記録・応用）
+      { id: 'v1',  cat: 'volley', lv: 1,  title: '前衛の正しいポジション取り（ベースポジション・アレーの守り）', desc: '味方後衛の打球コースに合わせて、ストレート（アレー）を抜かれない正しい立ち位置に移動できる' },
+      { id: 'v2',  cat: 'volley', lv: 2,  title: '前衛の基本構え（ラケットを胸の高さにセット）', desc: 'ラケットヘッドを下げず、顔の横〜胸の高さでいつでも反応できる構えができる' },
+      { id: 'v3',  cat: 'volley', lv: 3,  title: 'テイクバックを引かないコンパクトな面作りと踏み込み', desc: '後ろに大きく振りかぶらず、体の前でラケット面を作りながら前足を踏み込んで運べる' },
+      { id: 'v4',  cat: 'volley', lv: 4,  title: '正面ボレー 3本連続成功（手出し球）', desc: '体の正面〜ややフォア側に来る手出しボールを、面を安定させて3本連続で相手コートに返せる' },
+      { id: 'v5',  cat: 'volley', lv: 5,  title: 'フォアのポーチボレー 3本連続成功', desc: '斜め前へ素早く踏み出してボールを捉え、フォアボレーのポーチを3本連続で決められる' },
+      { id: 'v6',  cat: 'volley', lv: 6,  title: 'バックボレー 3本連続成功', desc: '左肩を入れて体の前で面を作り、バック側のボレーを3本連続でしっかり返球できる' },
+      { id: 'v7',  cat: 'volley', lv: 7,  title: '膝をしっかり落としたローボレー 3本連続成功', desc: '腰だけを曲げずに膝を深く落として目線をボールに近づけ、低い球を3本連続で返せる' },
+      { id: 'v8',  cat: 'volley', lv: 8,  title: 'スマッシュの横向き・トロフィーポーズ準備', desc: 'ロブが上がったら素早く横向きになり、左手でボールを指差しながら後ろへ下がれる' },
+      { id: 'v9',  cat: 'volley', lv: 9,  title: 'ボレーボレー 20本連続成功', desc: 'ペアとネット越しに向き合い、ノーバウンドのボレーボレーを20本連続で続けられる' },
+      { id: 'v10', cat: 'volley', lv: 10, title: 'ボレーボレー 50本連続成功（フォア・バック対応）', desc: 'フォアボレー・バックボレーを切り替えて、50本連続で安定したボレーができる' },
+      { id: 'v11', cat: 'volley', lv: 11, title: 'ローボレー＆ハイボレー連続処理（10球中8球成功）', desc: '低い球と高い球を交互に出されても、膝の高さと面を調整して8割以上返球できる' },
+      { id: 'v12', cat: 'volley', lv: 12, title: '高い打点のスマッシュ決定（5球連続イン）＆実戦ポーチ', desc: '頭上の高い打点で腕を伸ばして叩き込むスマッシュを5球連続で決め、試合でポーチに出られる' },
+
+      // 5. サーブ（12項目：フォーム → 3本連続成功 → 10球連続 → コース狙い）
+      { id: 'sv1',  cat: 'serve', lv: 1,  title: '安定したルーティンと一定のトスアップ', desc: '毎回同じ構えから、肘を伸ばしたまま頭上の決まった位置へ真っすぐトスを上げられる' },
+      { id: 'sv2',  cat: 'serve', lv: 2,  title: '横向き姿勢とトロフィーポーズ（胸の張り）', desc: 'トスを上げた後に横向きを保ち、胸を張ってラケットを背中側へ担ぐ準備ができる' },
+      { id: 'sv3',  cat: 'serve', lv: 3,  title: '高い打点でのインパクト（肘が伸びた打点）', desc: 'ボールが落ちてくる前に、腕とラケットが一番高く伸びた位置で捉えられる' },
+      { id: 'sv4',  cat: 'serve', lv: 4,  title: '体の回転とフォロースルー（左腰の横へ振り切る）', desc: '打った後にスイングが途中で止まらず、体の反対側までしっかり振り抜ける' },
+      { id: 'sv5',  cat: 'serve', lv: 5,  title: 'アンダーサーブ（または基本サーブ） 3本連続イン成功', desc: 'まずは力まずに3本連続でサービスボックス内へサーブを入れることができる' },
+      { id: 'sv6',  cat: 'serve', lv: 6,  title: 'オーバーヘッドのセカンドサーブ 3本連続成功', desc: '上から打つフォームで回転をかけ、3本連続で安全にサービスエリアに入れられる' },
+      { id: 'sv7',  cat: 'serve', lv: 7,  title: 'ファーストサーブ 3本連続イン成功', desc: 'しっかり振り抜くファーストサーブを3本連続でサービスボックスに入れられる' },
+      { id: 'sv8',  cat: 'serve', lv: 8,  title: 'セカンドサーブ 10球連続成功（ダブルフォルトゼロ）', desc: '回転をかけてネットの高い位置を通し、10球連続でサービスボックスに入れられる' },
+      { id: 'sv9',  cat: 'serve', lv: 9,  title: 'ファーストサーブ 10球中7球成功（確率70%）', desc: 'スピードとフォームを保ったまま、10球中7球以上をサービスエリアに入れられる' },
+      { id: 'sv10', cat: 'serve', lv: 10, title: 'ワイド（外角）へのコース狙いサーブ（5球中3球成功）', desc: '相手レシーバーをコート外へ追い出すワイドコースへ狙って打ち分けられる' },
+      { id: 'sv11', cat: 'serve', lv: 11, title: 'センター（内角）へのコース狙いサーブ（5球中3球成功）', desc: 'センターライン付近の厳しいコースへ狙ってサーブを打ち込める' },
+      { id: 'sv12', cat: 'serve', lv: 12, title: 'カットサーブ（または回転系サーブ）の実戦習得', desc: 'バウンド後に大きく変化・滑るカットサーブを打ち、相手のリズムを崩せる' },
+
+      // 6. レシーブ（12項目：構え・フォーム → 3本連続返球 → 攻撃的レシーブ）
+      { id: 'r1',  cat: 'receive', lv: 1,  title: '相手のトスに合わせたスプリットステップ構え', desc: '相手サーバーがボールを打つ瞬間にスプリットステップを踏み、左右どちらにも動ける' },
+      { id: 'r2',  cat: 'receive', lv: 2,  title: 'コンパクトなテイクバックでのブロックレシーブ', desc: '速いサーブに対して振り遅れないよう、ラケットを小さく引いて体の前で捉えられる' },
+      { id: 'r3',  cat: 'receive', lv: 3,  title: '低い姿勢と前傾バランスでの深い返球', desc: 'ボールのバウンドに合わせて膝を低く保ち、相手後衛の足元へ深いボールを返せる' },
+      { id: 'r4',  cat: 'receive', lv: 4,  title: 'セカンドサーブのクロス返球 3本連続成功', desc: '相手前衛に捕まらないよう、クロス方向へ3本連続で確実にレシーブを返せる' },
+      { id: 'r5',  cat: 'receive', lv: 5,  title: 'ロブレシーブ 3本連続成功（前衛の頭上を越す）', desc: '下から上へ運ぶスイングで、相手前衛の頭上を越えるロブレシーブを3本連続で成功できる' },
+      { id: 'r6',  cat: 'receive', lv: 6,  title: 'ファーストサーブの連続返球 3本連続成功', desc: '速いファーストサーブに対して振り遅れず、3本連続で相手コートへ返球できる' },
+      { id: 'r7',  cat: 'receive', lv: 7,  title: 'レシーブ後の素早い戻り（3球目への備え）', desc: 'レシーブを打った直後に足を止めず、次の相手の返球に備えてポジションへ戻れる' },
+      { id: 'r8',  cat: 'receive', lv: 8,  title: 'ファーストサーブの連続返球（10球中7球成功）', desc: '速いファーストサーブに対して、前衛に捕まらないコースへ7割以上返球できる' },
+      { id: 'r9',  cat: 'receive', lv: 9,  title: 'セカンドサーブに対する攻めの踏み込みレシーブ', desc: '甘いセカンドサーブに対して前に踏み込み、クロス・ストレートへ攻撃的に打ち込める' },
+      { id: 'r10', cat: 'receive', lv: 10, title: '前衛の頭を越す中ロブレシーブ（5球中4球成功）', desc: 'ラケット面を上向きに保ち、確実なコントロールで相手前衛の頭上を8割抜ける' },
+      { id: 'r11', cat: 'receive', lv: 11, title: 'ショートクロス（短い角度）へのレシーブ成功', desc: '相手前衛の横を抜いてコートの浅い角度へ落とすレシーブが打てる' },
+      { id: 'r12', cat: 'receive', lv: 12, title: 'カットサーブに対する低い姿勢での安定返球', desc: '低く滑るカットサーブに対して膝をしっかり落とし、浮かさずに返球できる' },
+
+      // 7. 試合・ダブルス戦術＆メンタル（12項目：基本ルール・声掛け → 3本連続連携 → 試合戦術）
+      { id: 't1',  cat: 'tactics', lv: 1,  title: '審判（正審・副審）とカウントコールが正確にできる', desc: 'ソフトテニスのルール・チェンジサイズ・ファイナルの進行を正しく行える' },
+      { id: 't2',  cat: 'tactics', lv: 2,  title: '1ポイントごとの声掛け・サイン確認', desc: 'サーブ前・レシーブ前に必ずペアとアイコンタクトや作戦確認ができる' },
+      { id: 't3',  cat: 'tactics', lv: 3,  title: '【形式練習】サーブ→レシーブ→3球目の繋がり 3本連続成功', desc: 'サーブから3球目攻撃までの基本の流れを、ミスなく3本連続で繋げられる' },
+      { id: 't4',  cat: 'tactics', lv: 4,  title: '【形式練習】後衛のクロス展開→前衛のボレー決定 3本連続成功', desc: '後衛が相手を動かして前衛がボレーで仕留める雁行陣の得点パターンを3本連続で決められる' },
+      { id: 't5',  cat: 'tactics', lv: 5,  title: '【形式練習】ロブで抜かれた時のカバーローテーション 3本連続成功', desc: '前衛の頭上をロブで抜かれた際、後衛がカバーに入りペアで陣形を入れ替えて返球できる' },
+      { id: 't6',  cat: 'tactics', lv: 6,  title: '雁行陣の基本連携（後衛が攻めて前衛が仕留める）', desc: '実戦のゲームの中で、後衛の深いボールに合わせて前衛が詰め、2人で1本を取れる' },
+      { id: 't7',  cat: 'tactics', lv: 7,  title: 'ピンチ（ロブで抜かれた時）のカバー＆陣形立て直し', desc: '試合中に前衛が頭上を抜かれても諦めずにカバーに入り、すぐに陣形を戻せる' },
+      { id: 't8',  cat: 'tactics', lv: 8,  title: 'フォームの崩れに自分で気づき修正する力', desc: 'ミスが続いたときに「打点が遅れている」「膝が高い」などフォームの原因に気づける' },
+      { id: 't9',  cat: 'tactics', lv: 9,  title: '並行陣（ダブルフォワード）の連携とボレー展開', desc: '2人ともネット前に詰める陣形で、足元への低いボールを繋ぎながら決められる' },
+      { id: 't10', cat: 'tactics', lv: 10, title: '相手の弱点を見抜く配球とゲームメイク', desc: '試合中に相手の苦手なコースや癖に気づき、ペアで話し合って攻め方を変えられる' },
+      { id: 't11', cat: 'tactics', lv: 11, title: '風向き・太陽（コート環境）を計算した戦術選択', desc: '追い風・向かい風や眩しさを考慮し、ロブや打ち込みの比率を賢く調整できる' },
+      { id: 't12', cat: 'tactics', lv: 12, title: 'ファイナルゲーム（7ポイント先取）での集中力と攻め切り', desc: '競った場面でも消極的にならず、練習してきたフォームと得意パターンで1本を取り切れる' }
+    ];
+
+    /* ==========================================================================
+       状態変数
+       ========================================================================== */
+    let roster = [];
+    let skillData = {}; // { [memberId]: { records: { [skillId]: { state, date, witness } }, monthlyGoal, reflection } }
+    let currentGenderFilter = 'all';
+    let currentMemberId = '';
+    let currentCategoryFilter = 'all';
+    let currentStatusFilter = 'all';
+    let editingWitnessSkillId = null;
+    let confirmCallback = null;
+
+    /* ==========================================================================
+       初期化
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      generateAppleTouchIconPNG();
+      loadFromStorage();
+      initDefaultMonth();
+      populateMemberSelect();
+      renderAllCurrentPlayerViews();
+      renderRosterManageTable();
+      updateNetworkStatus();
+    });
+
+    // iPadのSafariで「ホーム画面に追加」した際に活動日誌（緑＋白ボール）と一目で区別できる
+    // 180x180 PNGアイコン（紺〜ブルー背景＋ゴールドの星＋「技術」）を自動生成
+    function generateAppleTouchIconPNG() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 180;
+        canvas.height = 180;
+        const ctx = canvas.getContext('2d');
+
+        // 背景（活動日誌の緑と明確に区別できる深い紺〜ブルー）
+        const grad = ctx.createLinearGradient(0, 0, 180, 180);
+        grad.addColorStop(0, '#1d4ed8');
+        grad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 180, 180);
+
+        // 中央のゴールドの星マーク
+        const cx = 90;
+        const cy = 74;
+        const outerR = 44;
+        const innerR = 20;
+        const spikes = 5;
+        let rot = (Math.PI / 2) * 3;
+        const step = Math.PI / spikes;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - outerR);
+        for (let i = 0; i < spikes; i++) {
+          ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+          rot += step;
+          ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+          rot += step;
+        }
+        ctx.closePath();
+
+        const starGrad = ctx.createRadialGradient(cx - 10, cy - 12, 6, cx, cy, outerR);
+        starGrad.addColorStop(0, '#fef08a');
+        starGrad.addColorStop(0.6, '#facc15');
+        starGrad.addColorStop(1, '#d97706');
+        ctx.fillStyle = starGrad;
+        ctx.fill();
+
+        // 「技術」の文字
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 34px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('技術', 90, 146);
+
+        const link = document.getElementById('appleTouchIcon');
+        if (link) {
+          link.href = canvas.toDataURL('image/png');
+        }
+      } catch (e) {
+        console.warn('Icon generation skipped:', e);
+      }
+    }
+
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+
+    function initDefaultMonth() {
+      const select = document.getElementById('reportMonthSelect');
+      if (!select) return;
+      const currentMonthLabel = `${new Date().getMonth() + 1}月分`;
+      const hasOption = Array.from(select.options).some(o => o.value === currentMonthLabel);
+      if (hasOption) {
+        select.value = currentMonthLabel;
+      }
+    }
+
+    function loadFromStorage() {
+      try {
+        const savedRoster = localStorage.getItem(STORAGE_KEY_ROSTER);
+        roster = savedRoster ? JSON.parse(savedRoster) : [...SAMPLE_ROSTER];
+        if (!savedRoster) saveRosterToStorage();
+      } catch (e) {
+        roster = [...SAMPLE_ROSTER];
+      }
+
+      try {
+        const savedSkills = localStorage.getItem(STORAGE_KEY_SKILLS);
+        skillData = savedSkills ? JSON.parse(savedSkills) : {};
+      } catch (e) {
+        skillData = {};
+      }
+    }
+
+    function saveRosterToStorage() {
+      localStorage.setItem(STORAGE_KEY_ROSTER, JSON.stringify(roster));
+      flashSaveStatus();
+    }
+
+    function saveSkillsToStorage() {
+      localStorage.setItem(STORAGE_KEY_SKILLS, JSON.stringify(skillData));
+      flashSaveStatus();
+    }
+
+    function flashSaveStatus() {
+      const el = document.getElementById('saveStatus');
+      if (!el) return;
+      el.textContent = '保存中...';
+      setTimeout(() => {
+        el.textContent = '自動保存済み ✓';
+      }, 250);
+    }
+
+    function updateNetworkStatus() {
+      const el = document.getElementById('networkStatus');
+      if (!el) return;
+      if (navigator.onLine) {
+        el.textContent = '🌐 オンライン';
+        el.style.background = 'rgba(0, 0, 0, 0.25)';
+        el.style.color = '#e2f5ea';
+      } else {
+        el.textContent = '📴 オフライン動作中（端末保存OK）';
+        el.style.background = '#92400e';
+        el.style.color = '#fef3c7';
+      }
+    }
+
+    /* ==========================================================================
+       選手選択・男女絞り込み
+       ========================================================================== */
+    function setGenderFilter(gender) {
+      currentGenderFilter = gender;
+      document.querySelectorAll('#genderFilterTabs .gender-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.gender === gender);
+      });
+      populateMemberSelect();
+      renderAllCurrentPlayerViews();
+    }
+
+    function populateMemberSelect() {
+      const select = document.getElementById('currentMemberSelect');
+      const filtered = roster
+        .filter(m => currentGenderFilter === 'all' || (m.gender || '男子') === currentGenderFilter)
+        .sort((a, b) => Number(b.grade) - Number(a.grade));
+
+      select.innerHTML = '';
+      if (filtered.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '該当する部員がいません';
+        select.appendChild(opt);
+        currentMemberId = '';
+        return;
+      }
+
+      filtered.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = `${m.name}（${m.gender || '男子'}・${m.grade}年・${m.pos}）`;
+        select.appendChild(opt);
+      });
+
+      if (!filtered.some(m => m.id === currentMemberId)) {
+        currentMemberId = filtered[0].id;
+      }
+      select.value = currentMemberId;
+    }
+
+    function onSelectMember(memberId) {
+      currentMemberId = memberId;
+      renderAllCurrentPlayerViews();
+    }
+
+    function ensurePlayerData(memberId) {
+      if (!skillData[memberId]) {
+        skillData[memberId] = {
+          records: {},
+          monthlyGoal: '',
+          reflection: ''
+        };
+      }
+      return skillData[memberId];
+    }
+
+    function renderAllCurrentPlayerViews() {
+      updateRankDashboard();
+      renderSkillTree();
+      loadPlayerNotes();
+      updateStudentReportPreview();
+    }
+
+    /* ==========================================================================
+       ランク計算・ダッシュボード更新
+       ========================================================================== */
+    function calculateRank(clearedCount) {
+      const total = SKILLS.length;
+      const pct = Math.round((clearedCount / total) * 100);
+      if (clearedCount === 0) return { title: 'Lv.1 ルーキー（スタート！）', pct };
+      if (clearedCount < 10)  return { title: 'Lv.2 フォームチャレンジャー', pct };
+      if (clearedCount < 21)  return { title: 'Lv.3 3本連続クリア達成者', pct };
+      if (clearedCount < 32)  return { title: 'Lv.4 基本技術マスター', pct };
+      if (clearedCount < 42)  return { title: 'Lv.5 連続ラリー達成者', pct };
+      if (clearedCount < 53)  return { title: 'Lv.6 レギュラー候補', pct };
+      if (clearedCount < 64)  return { title: 'Lv.7 地区大会主力級', pct };
+      if (clearedCount < 74)  return { title: 'Lv.8 県大会チャレンジャー', pct };
+      if (clearedCount < 84)  return { title: 'Lv.9 エース級プレイヤー', pct };
+      return { title: '👑 MASTER 全84技術・フォーム制覇！', pct };
+    }
+
+    function updateRankDashboard() {
+      const member = roster.find(m => m.id === currentMemberId);
+      const profileEl = document.getElementById('playerProfileLabel');
+      const rankTitleEl = document.getElementById('playerRankTitle');
+      const barEl = document.getElementById('playerProgressBar');
+      const textEl = document.getElementById('playerProgressText');
+      const clearedEl = document.getElementById('statClearedCount');
+      const practicingEl = document.getElementById('statPracticingCount');
+
+      if (!member) {
+        profileEl.textContent = '部員が選択されていません';
+        rankTitleEl.textContent = '-';
+        barEl.style.width = '0%';
+        textEl.textContent = `クリア数: 0 / ${SKILLS.length}項目（0%）`;
+        clearedEl.textContent = '0';
+        practicingEl.textContent = '0';
+        return;
+      }
+
+      const pData = ensurePlayerData(member.id);
+      let cleared = 0;
+      let practicing = 0;
+      SKILLS.forEach(s => {
+        const st = pData.records[s.id]?.state;
+        if (st === 'cleared') cleared++;
+        else if (st === 'practicing') practicing++;
+      });
+
+      const rank = calculateRank(cleared);
+      profileEl.textContent = `${member.name}（${member.gender || '男子'}・${member.grade}年・${member.pos}）のランク`;
+      rankTitleEl.textContent = rank.title;
+      barEl.style.width = `${rank.pct}%`;
+      textEl.textContent = `クリア数: ${cleared} / ${SKILLS.length}項目（達成率 ${rank.pct}%）`;
+      clearedEl.textContent = cleared;
+      practicingEl.textContent = practicing;
+    }
+
+    /* ==========================================================================
+       TAB 1: スキルツリー描画＆状態タップ切り替え
+       ========================================================================== */
+    function setCategoryFilter(catId) {
+      currentCategoryFilter = catId;
+      document.querySelectorAll('#categoryPills .cat-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === catId);
+      });
+      renderSkillTree();
+    }
+
+    function setStatusFilter(st) {
+      currentStatusFilter = st;
+      document.querySelectorAll('#statusFilterBar .st-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.st === st);
+      });
+      renderSkillTree();
+    }
+
+    function renderSkillTree() {
+      const container = document.getElementById('skillTreeContainer');
+      container.innerHTML = '';
+
+      if (!currentMemberId) {
+        container.innerHTML = '<p style="color:var(--text-muted); padding:12px;">部員を登録・選択してください。</p>';
+        return;
+      }
+
+      const pData = ensurePlayerData(currentMemberId);
+      const targetCats = currentCategoryFilter === 'all'
+        ? SKILL_CATEGORIES
+        : SKILL_CATEGORIES.filter(c => c.id === currentCategoryFilter);
+
+      let totalVisibleCards = 0;
+
+      targetCats.forEach(cat => {
+        const allCatSkills = SKILLS.filter(s => s.cat === cat.id);
+        const catCleared = allCatSkills.filter(s => pData.records[s.id]?.state === 'cleared').length;
+
+        const visibleSkills = allCatSkills.filter(s => {
+          const st = pData.records[s.id]?.state || 'unstarted';
+          if (currentStatusFilter === 'incomplete') return st !== 'cleared';
+          if (currentStatusFilter === 'practicing') return st === 'practicing';
+          if (currentStatusFilter === 'unstarted')  return st === 'unstarted';
+          return true;
+        });
+
+        if (visibleSkills.length === 0) return;
+        totalVisibleCards += visibleSkills.length;
+
+        const section = document.createElement('div');
+        section.className = 'skill-category-section';
+        section.innerHTML = `
+          <div class="skill-cat-header">
+            <span>${cat.name}</span>
+            <span>合格: ${catCleared} / ${allCatSkills.length}</span>
+          </div>
+          <div class="skill-grid"></div>
+        `;
+
+        const grid = section.querySelector('.skill-grid');
+
+        visibleSkills.forEach(skill => {
+          const rec = pData.records[skill.id] || { state: 'unstarted', date: '', witness: '' };
+          const state = rec.state || 'unstarted';
+
+          let badgeText = '⬜ 未挑戦';
+          if (state === 'practicing') badgeText = '🔥 練習中';
+          else if (state === 'cleared') badgeText = '⭐ 合格クリア！';
+
+          const card = document.createElement('div');
+          card.className = 'skill-card';
+          card.dataset.state = state;
+          card.setAttribute('role', 'button');
+          card.setAttribute('tabindex', '0');
+
+          let footerHTML = '';
+          if (state === 'cleared') {
+            const witnessLabel = rec.witness ? `確認: ${escapeHTML(rec.witness)}` : '確認者未入力';
+            footerHTML = `
+              <div class="skill-meta-footer">
+                <span>達成日: ${rec.date || '今日'}（${witnessLabel}）</span>
+                <button type="button" class="btn-witness" onclick="event.stopPropagation(); openWitnessModal('${skill.id}')">確認者入力</button>
+              </div>
+            `;
+          }
+
+          card.innerHTML = `
+            <div>
+              <div class="skill-card-top">
+                <span class="skill-level-tag">STEP ${skill.lv}</span>
+                <span class="skill-status-badge">${badgeText}</span>
+              </div>
+              <div class="skill-title" style="margin-top:6px;">${escapeHTML(skill.title)}</div>
+              <div class="skill-desc" style="margin-top:4px;">${escapeHTML(skill.desc)}</div>
+            </div>
+            ${footerHTML}
+          `;
+
+          card.addEventListener('click', () => handleSkillCardTap(skill.id));
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleSkillCardTap(skill.id);
+            }
+          });
+          grid.appendChild(card);
+        });
+
+        container.appendChild(section);
+      });
+
+      if (totalVisibleCards === 0) {
+        container.innerHTML = `
+          <div style="text-align:center; padding:28px 16px; color:var(--text-muted); background:#f8faf9; border-radius:12px;">
+            <p style="font-weight:800; font-size:1rem; margin-bottom:4px;">該当する項目がありません 🎉</p>
+            <p style="font-size:0.86rem;">上の絞り込みボタンを「すべて」に戻すと全項目が表示されます。</p>
+          </div>
+        `;
+      }
+    }
+
+    function handleSkillCardTap(skillId) {
+      if (!currentMemberId) return;
+      const pData = ensurePlayerData(currentMemberId);
+      const current = pData.records[skillId]?.state || 'unstarted';
+
+      // 未挑戦 → 練習中 → 合格クリア！ → 未挑戦 の順で切り替え
+      let next = 'practicing';
+      if (current === 'practicing') next = 'cleared';
+      else if (current === 'cleared') next = 'unstarted';
+
+      if (next === 'unstarted') {
+        delete pData.records[skillId];
+      } else {
+        const now = new Date();
+        const todayStr = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
+        pData.records[skillId] = {
+          state: next,
+          date: next === 'cleared' ? todayStr : '',
+          witness: pData.records[skillId]?.witness || ''
+        };
+      }
+
+      saveSkillsToStorage();
+      updateRankDashboard();
+      renderSkillTree();
+      updateStudentReportPreview();
+
+      const skillObj = SKILLS.find(s => s.id === skillId);
+      if (next === 'cleared' && skillObj) {
+        showToast(`⭐ 「${skillObj.title}」合格クリアおめでとう！`);
+      }
+    }
+
+    /* ==========================================================================
+       見届け人（チェック者）モーダル
+       ========================================================================== */
+    function openWitnessModal(skillId) {
+      editingWitnessSkillId = skillId;
+      const pData = ensurePlayerData(currentMemberId);
+      const skill = SKILLS.find(s => s.id === skillId);
+      document.getElementById('witnessModalSkillName').textContent =
+        `「${skill ? skill.title : ''}」の合格を見届けた先輩・ペア・顧問の名前を入力できます。`;
+      document.getElementById('witnessNameInput').value = pData.records[skillId]?.witness || '';
+      document.getElementById('witnessModal').classList.add('open');
+    }
+
+    function closeWitnessModal() {
+      document.getElementById('witnessModal').classList.remove('open');
+      editingWitnessSkillId = null;
+    }
+
+    function saveWitnessName() {
+      if (!currentMemberId || !editingWitnessSkillId) return;
+      const pData = ensurePlayerData(currentMemberId);
+      if (pData.records[editingWitnessSkillId]) {
+        pData.records[editingWitnessSkillId].witness = document.getElementById('witnessNameInput').value.trim();
+        saveSkillsToStorage();
+        renderSkillTree();
+        updateStudentReportPreview();
+        showToast('確認者の名前を記録しました');
+      }
+      closeWitnessModal();
+    }
+
+    /* ==========================================================================
+       TAB 2: 目標・提出シート
+       ========================================================================== */
+    function loadPlayerNotes() {
+      if (!currentMemberId) return;
+      const pData = ensurePlayerData(currentMemberId);
+      document.getElementById('goalMonthlyInput').value = pData.monthlyGoal || '';
+      document.getElementById('goalReflectionInput').value = pData.reflection || '';
+    }
+
+    function savePlayerNotes() {
+      if (!currentMemberId) return;
+      const pData = ensurePlayerData(currentMemberId);
+      pData.monthlyGoal = document.getElementById('goalMonthlyInput').value;
+      pData.reflection = document.getElementById('goalReflectionInput').value;
+      saveSkillsToStorage();
+      updateStudentReportPreview();
+    }
+
+    function updateStudentReportPreview() {
+      const previewEl = document.getElementById('studentReportPreview');
+      const member = roster.find(m => m.id === currentMemberId);
+      if (!member) {
+        previewEl.value = '';
+        return;
+      }
+
+      const monthSelect = document.getElementById('reportMonthSelect');
+      const targetMonth = monthSelect ? monthSelect.value : `${new Date().getMonth() + 1}月分`;
+
+      const pData = ensurePlayerData(member.id);
+      const clearedSkills = SKILLS.filter(s => pData.records[s.id]?.state === 'cleared');
+      const practicingSkills = SKILLS.filter(s => pData.records[s.id]?.state === 'practicing');
+      const rank = calculateRank(clearedSkills.length);
+
+      const clearedListText = clearedSkills.length > 0
+        ? clearedSkills.map(s => {
+            const r = pData.records[s.id];
+            return `  ⭐ ${s.title}（${r.date || '達成済'}${r.witness ? ' / 確認:' + r.witness : ''}）`;
+          }).join('\n')
+        : '  （まだ合格項目はありません）';
+
+      const practicingListText = practicingSkills.length > 0
+        ? practicingSkills.map(s => `  🔥 ${s.title}`).join('\n')
+        : '  （設定なし）';
+
+      previewEl.value = [
+        `【ソフトテニス部 技術チェック振り返り（${targetMonth}）】`,
+        `■ 対象月：${targetMonth}`,
+        `■ 氏名：${member.name}（${member.gender || '男子'}・${member.grade}年・${member.pos}）`,
+        `■ 現在のランク：${rank.title}（${clearedSkills.length}/${SKILLS.length}項目・${rank.pct}%）`,
+        ``,
+        `■ 今月の重点目標`,
+        `  ${pData.monthlyGoal || '（未記入）'}`,
+        ``,
+        `■ 今練習中の課題（🔥）`,
+        practicingListText,
+        ``,
+        `■ 合格クリア済み技術（⭐ ${clearedSkills.length}項目）`,
+        clearedListText,
+        ``,
+        `■ 振り返り・感想`,
+        `  ${pData.reflection || '（未記入）'}`
+      ].join('\n');
+    }
+
+    function copyStudentReport() {
+      const textarea = document.getElementById('studentReportPreview');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('振り返りテキストをコピーしました！Classroomやフォームに貼り付けできます');
+      } catch (e) {
+        showToast('コピーに失敗しました。手動で選択してコピーしてください');
+      }
+    }
+
+    /* ==========================================================================
+       タブ切り替え
+       ========================================================================== */
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+      });
+
+      if (tabName === 'team') {
+        renderTeamProgressTable();
+      } else if (tabName === 'manage') {
+        renderRosterManageTable();
+      } else if (tabName === 'goal') {
+        updateStudentReportPreview();
+      }
+    }
+
+    /* ==========================================================================
+       TAB 3: チーム全員の進捗一覧
+       ========================================================================== */
+    function renderTeamProgressTable() {
+      const tbody = document.getElementById('teamProgressTableBody');
+      tbody.innerHTML = '';
+
+      const sorted = [...roster].sort((a, b) => Number(b.grade) - Number(a.grade));
+      sorted.forEach(m => {
+        const pData = ensurePlayerData(m.id);
+        const cleared = SKILLS.filter(s => pData.records[s.id]?.state === 'cleared').length;
+        const rank = calculateRank(cleared);
+
+        const tr = document.createElement('tr');
+        tr.style.cursor = 'pointer';
+        tr.innerHTML = `
+          <td>${escapeHTML(m.gender || '男子')}</td>
+          <td><strong>${m.grade}年</strong></td>
+          <td><strong style="color:var(--court-green-dark); text-decoration:underline;">${escapeHTML(m.name)}</strong></td>
+          <td style="font-weight:700; font-size:0.88rem;">${escapeHTML(rank.title)}</td>
+          <td>
+            <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:${rank.pct}%"></div></div>
+            <strong>${cleared}</strong>/${SKILLS.length} (${rank.pct}%)
+          </td>
+          <td style="font-size:0.86rem; color:var(--text-muted);">${escapeHTML(pData.monthlyGoal || '未記入')}</td>
+        `;
+        tr.addEventListener('click', () => {
+          currentGenderFilter = 'all';
+          setGenderFilter('all');
+          currentMemberId = m.id;
+          populateMemberSelect();
+          renderAllCurrentPlayerViews();
+          switchTab('tree');
+          showToast(`${m.name}さんのスキルツリーを表示しました`);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function downloadTeamCSV() {
+      const rows = [['男女', '学年', '氏名', 'ポジション', 'ランク', 'クリア数', '達成率(%)', '今月の目標', '振り返り']];
+      roster.forEach(m => {
+        const pData = ensurePlayerData(m.id);
+        const cleared = SKILLS.filter(s => pData.records[s.id]?.state === 'cleared').length;
+        const rank = calculateRank(cleared);
+        rows.push([
+          m.gender || '男子',
+          `${m.grade}年`,
+          m.name,
+          m.pos,
+          rank.title,
+          cleared,
+          rank.pct,
+          pData.monthlyGoal || '',
+          (pData.reflection || '').replace(/\n/g, ' ')
+        ]);
+      });
+
+      const csvContent = '\uFEFF' + rows.map(r =>
+        r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')
+      ).join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ソフトテニス部_技術チェック一覧.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('一覧CSVをダウンロードしました');
+    }
+
+    /* ==========================================================================
+       TAB 4: 名簿管理・オフライン保存
+       ========================================================================== */
+    function renderRosterManageTable() {
+      const tbody = document.getElementById('rosterManageTableBody');
+      tbody.innerHTML = '';
+
+      const sorted = [...roster].sort((a, b) => Number(b.grade) - Number(a.grade));
+      sorted.forEach(m => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHTML(m.gender || '男子')}</td>
+          <td><strong>${m.grade}年</strong></td>
+          <td>${escapeHTML(m.name)}</td>
+          <td>${escapeHTML(m.pos)}</td>
+          <td>
+            <button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteMember('${m.id}', '${escapeHTML(m.name)}')">削除</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addMember() {
+      const nameInput = document.getElementById('newMemberName');
+      const name = nameInput.value.trim();
+      if (!name) {
+        showToast('部員の名前を入力してください');
+        return;
+      }
+      const gender = document.getElementById('newMemberGender').value;
+      const grade = document.getElementById('newMemberGrade').value;
+      const pos = document.getElementById('newMemberPos').value;
+
+      const newId = 'm_' + Date.now();
+      roster.push({ id: newId, name, gender, grade, pos });
+      nameInput.value = '';
+      saveRosterToStorage();
+      currentMemberId = newId;
+      populateMemberSelect();
+      renderAllCurrentPlayerViews();
+      renderRosterManageTable();
+      showToast(`${name}さんを登録しました`);
+    }
+
+    function confirmDeleteMember(memberId, name) {
+      document.getElementById('modalTitle').textContent = '部員の削除';
+      document.getElementById('modalMessage').textContent = `「${name}」さんを部員名簿から削除しますか？`;
+      confirmCallback = () => {
+        roster = roster.filter(m => m.id !== memberId);
+        saveRosterToStorage();
+        populateMemberSelect();
+        renderAllCurrentPlayerViews();
+        renderRosterManageTable();
+        showToast('削除しました');
+      };
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('open');
+      confirmCallback = null;
+    }
+
+    document.getElementById('modalConfirmBtn').addEventListener('click', () => {
+      if (confirmCallback) confirmCallback();
+      closeConfirmModal();
+    });
+
+    function downloadOfflineApp() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ソフトテニス部_技術チェック_オフライン版.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('オフライン用アプリ本体（HTML）を保存しました！');
+    }
+
+    function exportBackupJSON() {
+      const backup = { roster, skillData, exportedAt: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ソフトテニス部_技術チェックバックアップ.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('バックアップファイルを保存しました');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.roster && parsed.skillData) {
+            roster = parsed.roster;
+            skillData = parsed.skillData;
+            saveRosterToStorage();
+            saveSkillsToStorage();
+            populateMemberSelect();
+            renderAllCurrentPlayerViews();
+            renderRosterManageTable();
+            showToast('バックアップから復元しました！');
+          } else {
+            showToast('正しいバックアップファイルではありません');
+          }
+        } catch (err) {
+          showToast('読み込みに失敗しました');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* ==========================================================================
+       ユーティリティ
+       ========================================================================== */
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2800);
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>

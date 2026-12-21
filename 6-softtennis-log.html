@@ -1,0 +1,2965 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ソフトテニス部 活動日誌</title>
+  <!-- ホーム画面追加時の専用アイコン（iPad Safari対応のためJSでPNG画像を自動生成してセット） -->
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="">
+  <style>
+    /* ==========================================================================
+       ベースデザイン・カラー変数（屋外のiPadでも見やすい高コントラスト設計）
+       ========================================================================== */
+    :root {
+      --court-green: #1b6b45;
+      --court-green-dark: #124d31;
+      --court-green-light: #e6f4ed;
+      --tennis-ball: #c5e11d;
+      --tennis-ball-dark: #9cb50c;
+      --bg-body: #f2f5f3;
+      --bg-card: #ffffff;
+      --text-main: #18221d;
+      --text-muted: #52635a;
+      --border-color: #d0dbd5;
+      
+      /* 出欠ステータスカラー */
+      --status-present-bg: #dcfce7;
+      --status-present-border: #16a34a;
+      --status-present-text: #14532d;
+
+      --status-absent-bg: #fee2e2;
+      --status-absent-border: #dc2626;
+      --status-absent-text: #7f1d1d;
+
+      --status-late-bg: #fef3c7;
+      --status-late-border: #d97706;
+      --status-late-text: #78350f;
+
+      --status-observe-bg: #dbeafe;
+      --status-observe-border: #2563eb;
+      --status-observe-text: #1e3a8a;
+
+      --status-unmarked-bg: #f8fafc;
+      --status-unmarked-border: #cbd5e1;
+      --status-unmarked-text: #475569;
+
+      --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, .student-card, .filter-pill, .weather-btn, .activity-btn, .tab-btn, .drill-chip {
+      touch-action: manipulation;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding-bottom: 80px;
+    }
+
+    /* ==========================================================================
+       ヘッダー・基本情報バー
+       ========================================================================== */
+    header {
+      background: linear-gradient(135deg, var(--court-green) 0%, var(--court-green-dark) 100%);
+      color: #ffffff;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      z-index: 100;
+    }
+
+    .header-top {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .app-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .tennis-icon {
+      width: 28px;
+      height: 28px;
+      background: radial-gradient(circle at 32% 30%, #ffffff 0%, #f1f5f9 65%, #cbd5e1 100%);
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset -2px -2px 5px rgba(0, 0, 0, 0.22), 0 1px 3px rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      flex-shrink: 0;
+    }
+
+    .tennis-icon-sm {
+      width: 18px;
+      height: 18px;
+      background: radial-gradient(circle at 32% 30%, #ffffff 0%, #f1f5f9 65%, #cbd5e1 100%);
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: inset -1.5px -1.5px 3px rgba(0, 0, 0, 0.24), 0 1px 2px rgba(0, 0, 0, 0.18);
+      border: 1px solid #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .attendance-summary-badge {
+      background-color: rgba(255, 255, 255, 0.18);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .attendance-summary-badge span {
+      color: var(--tennis-ball);
+      font-size: 1.15rem;
+    }
+
+    .save-status {
+      font-size: 0.85rem;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 5px 10px;
+      border-radius: 8px;
+      color: #e2f5ea;
+      font-weight: 600;
+      min-width: 88px;
+      text-align: center;
+      transition: opacity 0.2s;
+    }
+
+    /* ==========================================================================
+       メインコンテナ・基本情報バー（活動日・天気・場所・活動内容）
+       ========================================================================== */
+    .container {
+      max-width: 1100px;
+      margin: 16px auto;
+      padding: 0 14px;
+    }
+
+    .meta-bar {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .meta-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .meta-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .meta-label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .date-controls {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-date {
+      min-height: 46px;
+      padding: 0 14px;
+      border: 1.5px solid var(--border-color);
+      background: #f8faf9;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .btn-date:active {
+      transform: scale(0.96);
+      background: var(--court-green-light);
+    }
+
+    input[type="date"], select, input[type="text"], input[type="number"], textarea {
+      min-height: 46px;
+      padding: 8px 12px;
+      border: 1.5px solid var(--border-color);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      color: var(--text-main);
+      background-color: #ffffff;
+      width: 100%;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--court-green);
+      box-shadow: 0 0 0 3px rgba(27, 107, 69, 0.18);
+    }
+
+    .weather-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .weather-btn {
+      flex: 1;
+      min-height: 46px;
+      padding: 0 8px;
+      border: 1.5px solid var(--border-color);
+      background: #f8faf9;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .weather-btn.active {
+      background-color: var(--court-green-light);
+      border-color: var(--court-green);
+      color: var(--court-green-dark);
+      box-shadow: inset 0 0 0 1px var(--court-green);
+    }
+
+    .activity-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .activity-btn {
+      min-height: 46px;
+      padding: 0 8px;
+      border: 1.5px solid var(--border-color);
+      background: #f8faf9;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .activity-btn.active {
+      background-color: var(--court-green);
+      border-color: var(--court-green-dark);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(27, 107, 69, 0.25);
+    }
+
+    /* ==========================================================================
+       タブナビゲーション（iPad・Chromebook両対応の大きなタブ）
+       ========================================================================== */
+    .tab-nav {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+      background: #e2e8e4;
+      padding: 6px;
+      border-radius: var(--radius-lg);
+    }
+
+    @media (max-width: 720px) {
+      .tab-nav {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .tab-btn {
+      min-height: 48px;
+      border: none;
+      background: transparent;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 8px;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: var(--court-green-dark);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       カード・セクション共通
+       ========================================================================== */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+      margin-bottom: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #eef2ef;
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--court-green-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 汎用ボタン */
+    .btn {
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s, background-color 0.15s;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background-color: var(--court-green);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--court-green-dark);
+    }
+
+    .btn-secondary {
+      background-color: #eef2ef;
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-danger {
+      background-color: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+    }
+
+    .btn-sm {
+      min-height: 38px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+
+    /* ==========================================================================
+       Tab 1: 今日の出欠（生徒タップ式）
+       ========================================================================== */
+    .attendance-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .grade-filters {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      min-height: 42px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-color);
+      background: #ffffff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background: var(--court-green);
+      color: #ffffff;
+      border-color: var(--court-green);
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #f8faf9;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .attendance-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .attendance-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+    }
+
+    .student-card {
+      min-height: 70px;
+      border-radius: 10px;
+      padding: 8px 10px;
+      border: 2px solid var(--status-unmarked-border);
+      background-color: var(--status-unmarked-bg);
+      color: var(--status-unmarked-text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: background-color 0.1s, border-color 0.1s;
+      position: relative;
+      min-width: 0;
+    }
+
+    .student-card:active {
+      opacity: 0.85;
+    }
+
+    /* 出欠ステータス別スタイル */
+    .student-card[data-status="present"] {
+      background-color: var(--status-present-bg);
+      border-color: var(--status-present-border);
+      color: var(--status-present-text);
+      box-shadow: 0 3px 8px rgba(22, 163, 74, 0.18);
+    }
+
+    .student-card[data-status="absent"] {
+      background-color: var(--status-absent-bg);
+      border-color: var(--status-absent-border);
+      color: var(--status-absent-text);
+    }
+
+    .student-card[data-status="late"] {
+      background-color: var(--status-late-bg);
+      border-color: var(--status-late-border);
+      color: var(--status-late-text);
+    }
+
+    .student-card[data-status="observe"] {
+      background-color: var(--status-observe-bg);
+      border-color: var(--status-observe-border);
+      color: var(--status-observe-text);
+    }
+
+    .student-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      opacity: 0.85;
+      line-height: 1.2;
+    }
+
+    .student-name {
+      font-size: 1.02rem;
+      font-weight: 800;
+      margin: 2px 0;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .student-status-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      line-height: 1.2;
+    }
+
+    /* ==========================================================================
+       Tab 2: 練習メニュー・日誌・タイマー
+       ========================================================================== */
+    .timer-box {
+      background: linear-gradient(135deg, #124d31 0%, #1b6b45 100%);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-md);
+      border: 2px solid #0e3d27;
+      transition: background 0.3s;
+    }
+
+    .timer-box.finished {
+      background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%);
+      border-color: #7f1d1d;
+      animation: pulseAlert 0.8s infinite alternate;
+    }
+
+    @keyframes pulseAlert {
+      from { transform: scale(1); }
+      to { transform: scale(1.015); }
+    }
+
+    .timer-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .timer-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--tennis-ball);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .timer-drill-select {
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.4);
+      min-height: 40px;
+      padding: 4px 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      max-width: 260px;
+    }
+
+    .timer-drill-select option {
+      color: var(--text-main);
+      background: #ffffff;
+    }
+
+    .timer-display-area {
+      text-align: center;
+      padding: 8px 0 14px;
+    }
+
+    .timer-digits {
+      font-size: clamp(3.4rem, 9vw, 5.2rem);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      line-height: 1.05;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .timer-presets {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .timer-preset-btn {
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .timer-preset-btn:active {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .timer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-timer-start {
+      background-color: var(--tennis-ball);
+      color: #123824;
+      min-width: 150px;
+      font-size: 1.05rem;
+      font-weight: 900;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .btn-timer-start.running {
+      background-color: #fde047;
+      color: #713f12;
+    }
+
+    .btn-timer-sub {
+      background-color: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.4);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-weight: 800;
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .drill-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .drill-chip {
+      min-height: 40px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background-color: var(--court-green-light);
+      color: var(--court-green-dark);
+      border: 1.5px solid #a7d7bf;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .drill-chip:active {
+      background-color: var(--court-green);
+      color: #ffffff;
+    }
+
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .menu-item-row {
+      display: grid;
+      grid-template-columns: auto 1fr 110px 44px;
+      gap: 8px;
+      align-items: center;
+      background: #f8faf9;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+
+    @media (max-width: 540px) {
+      .menu-item-row {
+        grid-template-columns: auto 1fr 90px 40px;
+        gap: 6px;
+      }
+    }
+
+    /* ==========================================================================
+       Tab 3: 試合・ペア記録
+       ========================================================================== */
+    .pair-lineup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .lineup-card {
+      background: var(--court-green-light);
+      border: 1.5px solid #a7d7bf;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .lineup-badge {
+      background: var(--court-green);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .pair-row-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .match-builder {
+      background: #f8faf9;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .match-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .match-grid {
+        grid-template-columns: 1fr;
+      }
+      .vs-badge {
+        text-align: center;
+      }
+    }
+
+    .pair-box {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pair-box-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--court-green);
+    }
+
+    .vs-badge {
+      font-weight: 900;
+      font-size: 1.2rem;
+      color: var(--text-muted);
+    }
+
+    .score-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .score-inputs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .score-inputs input {
+      width: 72px;
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    .match-card {
+      border: 1.5px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      background: #ffffff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .match-result-badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+
+    .win { background: #dcfce7; color: #15803d; }
+    .lose { background: #fee2e2; color: #b91c1c; }
+    .draw { background: #f1f5f9; color: #475569; }
+
+    /* ==========================================================================
+       Tab 4: 部員名簿管理
+       ========================================================================== */
+    .roster-form {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .roster-form {
+        grid-template-columns: 1fr 1fr;
+      }
+      .roster-form input[type="text"] {
+        grid-column: span 2;
+      }
+      .roster-form button {
+        grid-column: span 2;
+      }
+    }
+
+    .roster-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .roster-table th, .roster-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .roster-table th {
+      background: #f8faf9;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .order-btns {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .btn-order {
+      min-width: 34px;
+      min-height: 34px;
+      padding: 0 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: #f8faf9;
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .btn-order:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .btn-order:not(:disabled):active {
+      background: var(--court-green-light);
+    }
+
+    /* ==========================================================================
+       Tab 5: 履歴・提出用出力
+       ========================================================================== */
+    .export-preview {
+      width: 100%;
+      min-height: 220px;
+      font-family: monospace, sans-serif;
+      font-size: 0.92rem;
+      background: #f8faf9;
+      line-height: 1.6;
+    }
+
+    .history-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: #ffffff;
+    }
+
+    /* ==========================================================================
+       カスタムモーダル・トースト通知（alert/confirm代替）
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #18221d;
+      color: #ffffff;
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      z-index: 999;
+      opacity: 0;
+      transition: all 0.25s ease;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+    }
+
+    .modal-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .modal-message {
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ヘッダー -->
+  <header>
+    <div class="header-top">
+      <div class="app-title">
+        <span class="tennis-icon" aria-hidden="true"></span>
+        ソフトテニス部 活動日誌
+      </div>
+      <div class="header-badges">
+        <div class="attendance-summary-badge" id="headerAttendanceBadge">
+          出席: <span>0</span> / 0名
+        </div>
+        <div class="save-status" id="networkStatus">🌐 オンライン</div>
+        <div class="save-status" id="saveStatus">保存済み ✓</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- 日付・天気・場所バー -->
+    <section class="meta-bar" aria-label="基本情報">
+      <div class="meta-group">
+        <span class="meta-label">活動日</span>
+        <div class="date-controls">
+          <button type="button" class="btn-date" onclick="changeDate(-1)">前日</button>
+          <input type="date" id="logDate">
+          <button type="button" class="btn-date" onclick="setToday()">今日</button>
+          <button type="button" class="btn-date" onclick="changeDate(1)">翌日</button>
+        </div>
+      </div>
+
+      <div class="meta-group">
+        <span class="meta-label">天気</span>
+        <div class="weather-pills" id="weatherPills">
+          <button type="button" class="weather-btn active" data-weather="☀️ 晴れ" onclick="selectWeather(this)">☀️ 晴れ</button>
+          <button type="button" class="weather-btn" data-weather="⛅ 曇り" onclick="selectWeather(this)">⛅ 曇り</button>
+          <button type="button" class="weather-btn" data-weather="☔ 雨" onclick="selectWeather(this)">☔ 雨</button>
+          <button type="button" class="weather-btn" data-weather="💨 強風" onclick="selectWeather(this)">💨 強風</button>
+        </div>
+      </div>
+
+      <div class="meta-group">
+        <span class="meta-label">活動場所</span>
+        <select id="logPlace" onchange="saveCurrentDay()">
+          <option value="テニスコート">テニスコート</option>
+          <option value="グラウンド">グラウンド</option>
+          <option value="視聴覚室">視聴覚室</option>
+          <option value="遠征">遠征</option>
+          <option value="その他">その他</option>
+        </select>
+      </div>
+
+      <div class="meta-group">
+        <span class="meta-label">活動内容</span>
+        <div class="activity-pills" id="activityPills">
+          <button type="button" class="activity-btn active" data-activity="学校練習" onclick="selectActivityType(this)">学校練習</button>
+          <button type="button" class="activity-btn" data-activity="練習試合" onclick="selectActivityType(this)">練習試合</button>
+          <button type="button" class="activity-btn" data-activity="合同練習" onclick="selectActivityType(this)">合同練習</button>
+          <button type="button" class="activity-btn" data-activity="大会" onclick="selectActivityType(this)">大会</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- タブナビゲーション -->
+    <nav class="tab-nav" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="attendance" onclick="switchTab('attendance')">
+        ✋ 今日の出欠
+      </button>
+      <button type="button" class="tab-btn" data-tab="menu" onclick="switchTab('menu')">
+        ⏱️ 練習・タイマー
+      </button>
+      <button type="button" class="tab-btn" data-tab="matches" onclick="switchTab('matches')">
+        <span class="tennis-icon-sm" aria-hidden="true"></span> 試合・ペア
+      </button>
+      <button type="button" class="tab-btn" data-tab="roster" onclick="switchTab('roster')">
+        👥 部員名簿
+      </button>
+      <button type="button" class="tab-btn" data-tab="export" onclick="switchTab('export')">
+        📤 提出・履歴
+      </button>
+    </nav>
+
+    <!-- ========================================================================
+         TAB 1: 今日の出欠（自分の名前をタップして記録）
+         ======================================================================== -->
+    <section id="tab-attendance" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">自分の名前をタップして出欠を登録</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="markAllPresent()">全員「出席」にする</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetDayAttendance()">リセット</button>
+          </div>
+        </div>
+
+        <div class="attendance-toolbar">
+          <div class="grade-filters" id="genderFilters">
+            <button type="button" class="filter-pill active" data-gender="all" onclick="setGenderFilter('all')">全員</button>
+            <button type="button" class="filter-pill" data-gender="男子" onclick="setGenderFilter('男子')">男子</button>
+            <button type="button" class="filter-pill" data-gender="女子" onclick="setGenderFilter('女子')">女子</button>
+          </div>
+          <div id="statusBreakdown" style="font-size:0.9rem; font-weight:700; color:var(--text-muted);">
+            出席: 0 / 遅刻・早退: 0 / 見学: 0 / 欠席: 0
+          </div>
+        </div>
+
+        <div class="legend-bar">
+          <span>タップで切り替え：</span>
+          <span class="legend-item"><span class="dot" style="background:var(--status-present-border)"></span>出席</span>
+          <span class="legend-item"><span class="dot" style="background:var(--status-late-border)"></span>遅刻・早退</span>
+          <span class="legend-item"><span class="dot" style="background:var(--status-observe-border)"></span>見学・ケガ</span>
+          <span class="legend-item"><span class="dot" style="background:var(--status-absent-border)"></span>欠席</span>
+          <span class="legend-item"><span class="dot" style="background:var(--status-unmarked-border)"></span>未入力</span>
+        </div>
+
+        <div class="attendance-grid" id="attendanceGrid">
+          <!-- JSで部員カードを生成 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 2: 練習メニュー・タイマー・日誌
+         ======================================================================== -->
+    <section id="tab-menu" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">コートサイド練習タイマー</h2>
+          <span id="timerStatusBadge" style="font-size:0.85rem; font-weight:700; color:var(--text-muted);">停止中</span>
+        </div>
+
+        <div class="timer-box" id="timerBox">
+          <div class="timer-header">
+            <div class="timer-title">⏱️ カウントダウンタイマー</div>
+            <select id="timerDrillSelect" class="timer-drill-select" aria-label="計測する練習メニュー">
+              <option value="乱打">メニュー：乱打</option>
+              <option value="ボレーボレー">メニュー：ボレーボレー</option>
+              <option value="前衛練習">メニュー：前衛練習</option>
+              <option value="後衛練習">メニュー：後衛練習</option>
+              <option value="サーブ・レシーブ">メニュー：サーブ・レシーブ</option>
+              <option value="ゲーム形式">メニュー：ゲーム形式</option>
+              <option value="トレーニング">メニュー：トレーニング</option>
+            </select>
+          </div>
+
+          <div class="timer-display-area">
+            <div class="timer-digits" id="timerDisplay">10:00</div>
+          </div>
+
+          <div class="timer-presets">
+            <button type="button" class="timer-preset-btn" onclick="setTimerMinutes(3)">3分</button>
+            <button type="button" class="timer-preset-btn" onclick="setTimerMinutes(5)">5分</button>
+            <button type="button" class="timer-preset-btn" onclick="setTimerMinutes(10)">10分</button>
+            <button type="button" class="timer-preset-btn" onclick="setTimerMinutes(15)">15分</button>
+            <button type="button" class="timer-preset-btn" onclick="setTimerMinutes(20)">20分</button>
+            <button type="button" class="timer-preset-btn" onclick="adjustTimerSeconds(-60)">-1分</button>
+            <button type="button" class="timer-preset-btn" onclick="adjustTimerSeconds(60)">+1分</button>
+          </div>
+
+          <div class="timer-controls">
+            <button type="button" class="btn btn-timer-start" id="timerStartBtn" onclick="toggleTimer()">
+              ▶ スタート
+            </button>
+            <button type="button" class="btn btn-timer-sub" onclick="resetTimer()">
+              ↺ リセット
+            </button>
+            <button type="button" class="btn btn-timer-sub" onclick="logTimerToMenu()">
+              ＋ この時間をメニューに追加
+            </button>
+          </div>
+        </div>
+
+        <div class="card-header">
+          <h2 class="card-title">今日の目標・練習メニュー</h2>
+          <span id="totalPracticeMinutes" style="font-size:0.9rem; font-weight:800; color:var(--court-green-dark);">合計: 35分</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="logGoal">今日の目標・テーマ</label>
+          <input type="text" id="logGoal" placeholder="例：ファーストサーブの確率を上げる、声を掛け合ってフットワークを意識する" oninput="saveCurrentDay()">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">よく使うメニューをワンタップ追加</label>
+          <div class="drill-chips">
+            <button type="button" class="drill-chip" onclick="addMenuRow('アップ・ランニング・体操', 15)">+ アップ・体操</button>
+            <button type="button" class="drill-chip" onclick="addMenuRow('ショート乱打・ボレーボレー', 15)">+ ボレーボレー</button>
+            <button type="button" class="drill-chip" onclick="addMenuRow('ストレート・クロス乱打', 20)">+ 乱打</button>
+            <button type="button" class="drill-chip" onclick="addMenuRow('前衛練習（ローボレー・スマッシュ）', 20)">+ 前衛練習</button>
+            <button type="button" class="drill-chip" onclick="addMenuRow('後衛練習（ストローク・ロブ）', 20)">+ 後衛練習</button>
+            <button type="button" class="drill-chip" onclick="addMenuRow('サーブ・レシーブ練習', 15)">+ サーブ・レシーブ</button>
+            <button type="button" class="drill-chip" onclick="addMenuRow('ゲーム形式（試合練習）', 30)">+ 試合形式</button>
+            <button type="button" class="drill-chip" onclick="addMenuRow('コート整備・ダウン', 10)">+ 整備・ダウン</button>
+          </div>
+
+          <div class="menu-list" id="menuList">
+            <!-- JSでメニュー行を生成 -->
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-sm" onclick="addMenuRow('', 15)">
+            ＋ 自由入力のメニュー行を追加
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="logReflection">気づき・反省・顧問への連絡事項</label>
+          <textarea id="logReflection" rows="4" placeholder="練習で良かった点、課題、ボールやネットの備品連絡などを記入してください。" oninput="saveCurrentDay()"></textarea>
+        </div>
+
+        <div class="form-group" style="max-width: 320px;">
+          <label class="form-label" for="logWriter">日誌の記録者</label>
+          <input type="text" id="logWriter" list="memberNameList" placeholder="名前を入力または選択" oninput="saveCurrentDay()">
+          <datalist id="memberNameList"></datalist>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 3: 試合・ペア記録
+         ======================================================================== -->
+    <section id="tab-matches" class="tab-panel">
+      <!-- 本日のペア決定（大会・練習試合用） -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🤝 本日のペア決定（大会・練習試合用）</h2>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="clearTodayPairs()">ペアをリセット</button>
+        </div>
+
+        <div class="match-builder" style="margin-bottom: 10px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <span class="meta-label" style="margin-bottom:0;">性別絞り込み：</span>
+            <div class="grade-filters" id="lineupGenderFilters">
+              <button type="button" class="filter-pill active" data-gender="男子" onclick="setLineupGenderFilter('男子')">男子</button>
+              <button type="button" class="filter-pill" data-gender="女子" onclick="setLineupGenderFilter('女子')">女子</button>
+            </div>
+          </div>
+          <div class="pair-row-2col" style="margin-bottom: 10px;">
+            <div>
+              <span class="meta-label">後衛（左）</span>
+              <select id="lineup_back">
+                <option value="">後衛を選択</option>
+              </select>
+            </div>
+            <div>
+              <span class="meta-label">前衛（右）</span>
+              <select id="lineup_front">
+                <option value="">前衛を選択</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="text" id="lineup_note" placeholder="備考（例：団体戦1番手、Aチーム など）" style="flex:1; min-width:180px;">
+            <button type="button" class="btn btn-primary" onclick="addTodayPair()">＋ ペアを決定</button>
+          </div>
+        </div>
+
+        <div class="pair-lineup-grid" id="todayPairList">
+          <!-- JSで決定ペア一覧を表示 -->
+        </div>
+      </div>
+
+      <!-- 試合スコア記録 -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">試合スコアの記録</h2>
+        </div>
+
+        <div class="match-builder">
+          <div class="match-grid">
+            <!-- 自チーム（ペアA） -->
+            <div class="pair-box">
+              <div class="pair-box-title">自ペア（ペアA）</div>
+              <select id="pairA_preset" onchange="applyPresetToPair('A', this.value)">
+                <option value="">★ 本日の決定ペアから選ぶ（任意）</option>
+              </select>
+              <div class="pair-row-2col">
+                <select id="pairA_back">
+                  <option value="">後衛（左）</option>
+                </select>
+                <select id="pairA_front">
+                  <option value="">前衛（右）</option>
+                </select>
+              </div>
+              <input type="text" id="pairA_custom" placeholder="手入力する場合（例：鈴木・佐藤）">
+            </div>
+
+            <div class="vs-badge">VS</div>
+
+            <!-- 相手ペア（ペアB） -->
+            <div class="pair-box">
+              <div class="pair-box-title">対戦相手（ペアB / 校内ペア）</div>
+              <select id="pairB_preset" onchange="applyPresetToPair('B', this.value)">
+                <option value="">★ 本日の決定ペアから選ぶ（校内戦）</option>
+              </select>
+              <div class="pair-row-2col">
+                <select id="pairB_back">
+                  <option value="">校内：後衛（左）</option>
+                </select>
+                <select id="pairB_front">
+                  <option value="">校内：前衛（右）</option>
+                </select>
+              </div>
+              <input type="text" id="pairB_custom" placeholder="練習試合・大会の相手校・ペア名">
+            </div>
+          </div>
+
+          <div class="score-row">
+            <div style="min-width: 160px;">
+              <span class="meta-label">試合形式</span>
+              <select id="matchFormat">
+                <option value="5ゲームマッチ">5ゲームマッチ</option>
+                <option value="7ゲームマッチ">7ゲームマッチ</option>
+                <option value="1ゲームマッチ">1ゲームマッチ</option>
+                <option value="タイブレーク">タイブレーク</option>
+              </select>
+            </div>
+
+            <div>
+              <span class="meta-label">取得ゲーム数（A - B）</span>
+              <div class="score-inputs">
+                <input type="number" id="scoreA" min="0" max="9" value="3">
+                <span style="font-weight:800;">-</span>
+                <input type="number" id="scoreB" min="0" max="9" value="1">
+              </div>
+            </div>
+
+            <div style="flex: 1; min-width: 200px;">
+              <span class="meta-label">試合メモ（課題・良かったプレー）</span>
+              <input type="text" id="matchMemo" placeholder="例：前衛のポーチが2本決まった">
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary" onclick="addMatchRecord()">
+            ＋ この試合結果を記録する
+          </button>
+        </div>
+
+        <h3 style="font-size:1rem; font-weight:800; margin-bottom:10px; color:var(--text-muted);">
+          本日の試合記録一覧
+        </h3>
+        <div id="matchList">
+          <!-- JSで試合カードを表示 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 4: 部員名簿管理
+         ======================================================================== -->
+    <section id="tab-roster" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">部員名簿の登録・並び替え</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="sortRosterByGrade()">
+              学年順（3年→1年）に整列
+            </button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="confirmClearSampleRoster()">
+              サンプル名簿をすべて消去
+            </button>
+          </div>
+        </div>
+
+        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:14px;">
+          「↑」「↓」ボタンで並べ替えた順番が、そのまま「今日の出欠」画面の並び順になります。
+        </p>
+
+        <div class="roster-form">
+          <input type="text" id="newMemberName" placeholder="部員の名前（例：鈴木 健太）">
+          <select id="newMemberGender">
+            <option value="男子" selected>男子</option>
+            <option value="女子">女子</option>
+          </select>
+          <select id="newMemberGrade">
+            <option value="3">3年生</option>
+            <option value="2" selected>2年生</option>
+            <option value="1">1年生</option>
+          </select>
+          <select id="newMemberPos">
+            <option value="前衛">前衛</option>
+            <option value="後衛">後衛</option>
+            <option value="未定">未定</option>
+          </select>
+          <button type="button" class="btn btn-primary" onclick="addMember()">＋ 追加</button>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="roster-table">
+            <thead>
+              <tr>
+                <th style="width:92px;">並び順</th>
+                <th>男女</th>
+                <th>学年</th>
+                <th>名前</th>
+                <th>ポジション</th>
+                <th style="width:84px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="rosterTableBody">
+              <!-- JSで部員一覧を表示 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 5: 提出用コピー・過去の記録
+         ======================================================================== -->
+    <section id="tab-export" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Google Classroom・連絡用テキスト出力</h2>
+          <button type="button" class="btn btn-primary" onclick="copyReportText()">
+            📋 日誌テキストをコピー
+          </button>
+        </div>
+        <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:10px;">
+          生徒のChromebookからGoogle Classroomへ提出したり、顧問の先生のiPadから保護者連絡・記録用として貼り付けるのに使えます。
+        </p>
+        <textarea id="exportPreview" class="export-preview" readonly></textarea>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">過去の活動日誌一覧・オフライン保存</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="downloadOfflineApp()">📱 オフライン用アプリ本体を保存</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="downloadCSV()">CSVダウンロード</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportBackupJSON()">データバックアップ</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="copyBackupText()">📋 データを文字でコピー</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openRestoreTextModal()">📥 文字から復元</button>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              データ復元
+              <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)">
+            </label>
+          </div>
+        </div>
+        <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:12px;">
+          ※このアプリは外部通信を使わないため、上の「オフライン用アプリ本体を保存」でiPadやChromebookに保存しておけば、Wi-Fiがない屋外コートや遠征先でもそのまま動きます。
+        </p>
+        <div id="historyList">
+          <!-- JSで保存済みの日付一覧を表示 -->
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast"></div>
+
+  <!-- 文字からデータ復元モーダル -->
+  <div id="restoreTextModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-title">📥 文字からデータを復元</div>
+      <div class="modal-message">
+        コピーしたバックアップ用テキストを下に貼り付けて「復元する」を押してください。
+      </div>
+      <textarea id="restoreTextInput" rows="6" placeholder='{"roster": [...], "logs": {...}}' style="font-family:monospace; font-size:0.82rem; margin-bottom:12px;"></textarea>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeRestoreTextModal()">キャンセル</button>
+        <button type="button" class="btn btn-primary" onclick="executeRestoreFromText()">復元する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 汎用確認モーダル（削除・リセット用） -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-title" id="modalTitle">確認</div>
+      <div class="modal-message" id="modalMessage">よろしいですか？</div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
+        <button type="button" class="btn btn-danger" id="modalConfirmBtn">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       データ管理（LocalStorage）と初期サンプルデータ
+       ========================================================================== */
+    const STORAGE_KEY_ROSTER = 'soft_tennis_club_roster_v1';
+    const STORAGE_KEY_LOGS   = 'soft_tennis_club_logs_v1';
+    const STORAGE_KEY_LAST_TAB = 'soft_tennis_club_last_tab_v1';
+
+    // 初回起動時にすぐ試せるサンプル部員名簿
+    const SAMPLE_ROSTER = [
+      { id: 'm1', name: '佐藤 翔太', gender: '男子', grade: '3', pos: '前衛' },
+      { id: 'm2', name: '鈴木 大輝', gender: '男子', grade: '3', pos: '後衛' },
+      { id: 'm3', name: '高橋 美咲', gender: '女子', grade: '3', pos: '前衛' },
+      { id: 'm4', name: '田中 陽菜', gender: '女子', grade: '3', pos: '後衛' },
+      { id: 'm5', name: '伊藤 陽向', gender: '男子', grade: '2', pos: '前衛' },
+      { id: 'm6', name: '渡辺 陸',   gender: '男子', grade: '2', pos: '後衛' },
+      { id: 'm7', name: '山本 結衣', gender: '女子', grade: '2', pos: '前衛' },
+      { id: 'm8', name: '中村 葵',   gender: '女子', grade: '2', pos: '後衛' },
+      { id: 'm9', name: '小林 樹',   gender: '男子', grade: '1', pos: '未定' },
+      { id: 'm10', name: '加藤 凛',  gender: '女子', grade: '1', pos: '未定' }
+    ];
+
+    let roster = [];
+    let logs = {};
+    let currentGenderFilter = 'all';
+    let currentLineupGender = '男子';
+    let modalCallback = null;
+
+    // ステータスのローテーション順序（タップするたびに切り替わる）
+    const STATUS_CYCLE = ['unmarked', 'present', 'late', 'observe', 'absent'];
+    const STATUS_LABELS = {
+      unmarked: '未入力（タップ）',
+      present:  '✅ 出席',
+      late:     '⏰ 遅刻・早退',
+      observe:  '🩹 見学・ケガ',
+      absent:   '❌ 欠席'
+    };
+
+    /* ==========================================================================
+       初期化処理
+       ========================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      generateAppleTouchIconPNG();
+      loadFromStorage();
+      setToday(false);
+      renderRoster();
+      loadDayData(getCurrentDateStr());
+      updateNetworkStatus();
+
+      // 前回開いていたタブを復元（初回や未保存時は「今日の出欠」を開く）
+      try {
+        const savedTab = localStorage.getItem(STORAGE_KEY_LAST_TAB);
+        const validTabs = ['attendance', 'menu', 'matches', 'roster', 'export'];
+        if (savedTab && validTabs.includes(savedTab)) {
+          switchTab(savedTab, false);
+        } else {
+          switchTab('attendance', false);
+        }
+      } catch (e) {
+        switchTab('attendance', false);
+      }
+    });
+
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+
+    // iPadのSafariが「ホーム画面に追加」する際、SVGだと無視されて「ソ」になるため
+    // Canvasを使って180x180のPNG画像をその場で生成し apple-touch-icon にセットする
+    function generateAppleTouchIconPNG() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 180;
+        canvas.height = 180;
+        const ctx = canvas.getContext('2d');
+
+        // 背景（テニスコートの深い緑）
+        ctx.fillStyle = '#1b6b45';
+        ctx.fillRect(0, 0, 180, 180);
+
+        // 上部の少し明るいグラデーション帯
+        const grad = ctx.createLinearGradient(0, 0, 180, 180);
+        grad.addColorStop(0, '#228255');
+        grad.addColorStop(1, '#124d31');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 180, 180);
+
+        // 白いソフトテニスボール
+        ctx.beginPath();
+        ctx.arc(90, 74, 42, 0, Math.PI * 2);
+        const ballGrad = ctx.createRadialGradient(76, 60, 6, 90, 74, 42);
+        ballGrad.addColorStop(0, '#ffffff');
+        ballGrad.addColorStop(0.75, '#f1f5f9');
+        ballGrad.addColorStop(1, '#cbd5e1');
+        ctx.fillStyle = ballGrad;
+        ctx.fill();
+
+        // 「活動日誌」の文字
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('活動日誌', 90, 145);
+
+        const pngDataUrl = canvas.toDataURL('image/png');
+        const link = document.getElementById('appleTouchIcon');
+        if (link) {
+          link.href = pngDataUrl;
+        }
+      } catch (e) {
+        console.warn('Icon generation skipped:', e);
+      }
+    }
+
+    function loadFromStorage() {
+      try {
+        const savedRoster = localStorage.getItem(STORAGE_KEY_ROSTER);
+        if (savedRoster) {
+          roster = JSON.parse(savedRoster);
+        } else {
+          roster = [...SAMPLE_ROSTER];
+          saveRosterToStorage();
+        }
+      } catch (e) {
+        console.warn('Roster load error:', e);
+        roster = [...SAMPLE_ROSTER];
+      }
+
+      try {
+        const savedLogs = localStorage.getItem(STORAGE_KEY_LOGS);
+        if (savedLogs) {
+          logs = JSON.parse(savedLogs);
+        } else {
+          logs = {};
+        }
+      } catch (e) {
+        console.warn('Logs load error:', e);
+        logs = {};
+      }
+    }
+
+    function updateNetworkStatus() {
+      const el = document.getElementById('networkStatus');
+      if (!el) return;
+      if (navigator.onLine) {
+        el.textContent = '🌐 オンライン';
+        el.style.background = 'rgba(0, 0, 0, 0.25)';
+        el.style.color = '#e2f5ea';
+      } else {
+        el.textContent = '📴 オフライン動作中（端末保存OK）';
+        el.style.background = '#92400e';
+        el.style.color = '#fef3c7';
+      }
+    }
+
+    function saveRosterToStorage() {
+      localStorage.setItem(STORAGE_KEY_ROSTER, JSON.stringify(roster));
+      showSaveIndicator();
+    }
+
+    function saveLogsToStorage() {
+      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logs));
+      showSaveIndicator();
+    }
+
+    function showSaveIndicator() {
+      const el = document.getElementById('saveStatus');
+      if (!el) return;
+      el.style.opacity = '0.6';
+      clearTimeout(el._saveTimer);
+      el._saveTimer = setTimeout(() => {
+        el.style.opacity = '1';
+      }, 200);
+    }
+
+    /* ==========================================================================
+       日付操作
+       ========================================================================== */
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getCurrentDateStr() {
+      return document.getElementById('logDate').value || getTodayStr();
+    }
+
+    function setToday(shouldLoad = true) {
+      document.getElementById('logDate').value = getTodayStr();
+      if (shouldLoad) loadDayData(getCurrentDateStr());
+    }
+
+    function changeDate(offsetDays) {
+      const current = new Date(getCurrentDateStr());
+      current.setDate(current.getDate() + offsetDays);
+      const y = current.getFullYear();
+      const m = String(current.getMonth() + 1).padStart(2, '0');
+      const d = String(current.getDate()).padStart(2, '0');
+      const nextStr = `${y}-${m}-${d}`;
+      document.getElementById('logDate').value = nextStr;
+      loadDayData(nextStr);
+    }
+
+    document.getElementById('logDate').addEventListener('change', (e) => {
+      if (e.target.value) {
+        loadDayData(e.target.value);
+      }
+    });
+
+    /* ==========================================================================
+       タブ切り替え
+       ========================================================================== */
+    function switchTab(tabName, shouldSave = true) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+      });
+
+      if (shouldSave) {
+        try {
+          localStorage.setItem(STORAGE_KEY_LAST_TAB, tabName);
+        } catch (e) {
+          console.warn('Tab save error:', e);
+        }
+      }
+
+      if (tabName === 'matches') {
+        populatePairDropdowns();
+        renderTodayPairs();
+      } else if (tabName === 'export') {
+        updateExportPreview();
+        renderHistoryList();
+      }
+    }
+
+    /* ==========================================================================
+       日別データの読み込み・保存
+       ========================================================================== */
+    function ensureDayObject(dateStr) {
+      if (!logs[dateStr]) {
+        logs[dateStr] = {
+          weather: '☀️ 晴れ',
+          place: 'テニスコート',
+          activityType: '学校練習',
+          attendance: {},
+          goal: '',
+          menus: [
+            { name: 'アップ・ランニング・体操', minutes: 15 },
+            { name: 'ショート乱打・ボレーボレー', minutes: 20 }
+          ],
+          reflection: '',
+          writer: '',
+          pairs: [],
+          matches: []
+        };
+      }
+      if (!logs[dateStr].pairs) logs[dateStr].pairs = [];
+      return logs[dateStr];
+    }
+
+    function loadDayData(dateStr) {
+      const day = ensureDayObject(dateStr);
+
+      // 天気ボタン反映
+      document.querySelectorAll('.weather-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.weather === (day.weather || '☀️ 晴れ'));
+      });
+
+      // 活動内容ボタン反映
+      document.querySelectorAll('.activity-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.activity === (day.activityType || '学校練習'));
+      });
+
+      // 場所・目標・反省・記録者反映
+      const placeSelect = document.getElementById('logPlace');
+      const validPlaces = Array.from(placeSelect.options).map(o => o.value);
+      placeSelect.value = validPlaces.includes(day.place) ? day.place : 'テニスコート';
+      document.getElementById('logGoal').value = day.goal || '';
+      document.getElementById('logReflection').value = day.reflection || '';
+      document.getElementById('logWriter').value = day.writer || '';
+
+      // 出欠・メニュー・ペア・試合描画
+      renderAttendanceGrid();
+      renderMenuList();
+      populatePairDropdowns();
+      renderTodayPairs();
+      renderMatchList();
+      updateExportPreview();
+    }
+
+    function saveCurrentDay() {
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+
+      const activeWeather = document.querySelector('.weather-btn.active');
+      day.weather = activeWeather ? activeWeather.dataset.weather : '☀️ 晴れ';
+
+      const activeActivity = document.querySelector('.activity-btn.active');
+      day.activityType = activeActivity ? activeActivity.dataset.activity : '学校練習';
+
+      day.place = document.getElementById('logPlace').value;
+      day.goal = document.getElementById('logGoal').value;
+      day.reflection = document.getElementById('logReflection').value;
+      day.writer = document.getElementById('logWriter').value;
+
+      // メニュー一覧の収集
+      const menuRows = document.querySelectorAll('.menu-item-row');
+      const updatedMenus = [];
+      let totalMin = 0;
+      menuRows.forEach(row => {
+        const nameInput = row.querySelector('.menu-name-input').value.trim();
+        const minInput = parseInt(row.querySelector('.menu-min-input').value, 10) || 0;
+        if (nameInput || minInput > 0) {
+          updatedMenus.push({ name: nameInput, minutes: minInput });
+          totalMin += minInput;
+        }
+      });
+      day.menus = updatedMenus;
+
+      const totalEl = document.getElementById('totalPracticeMinutes');
+      if (totalEl) totalEl.textContent = `合計: ${totalMin}分`;
+
+      saveLogsToStorage();
+    }
+
+    function selectWeather(btn) {
+      document.querySelectorAll('.weather-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      saveCurrentDay();
+    }
+
+    function selectActivityType(btn) {
+      document.querySelectorAll('.activity-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      saveCurrentDay();
+    }
+
+    function setGenderFilter(gender) {
+      currentGenderFilter = gender;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        if (btn.closest('#genderFilters')) {
+          btn.classList.toggle('active', btn.dataset.gender === gender);
+        }
+      });
+      renderAttendanceGrid();
+    }
+
+    function setLineupGenderFilter(gender) {
+      currentLineupGender = gender;
+      document.querySelectorAll('#lineupGenderFilters .filter-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.gender === gender);
+      });
+      populatePairDropdowns();
+    }
+
+    /* ==========================================================================
+       TAB 2: コートサイド練習タイマー機能（Web Audio API ホイッスル音付き）
+       ========================================================================== */
+    let timerInitialSeconds = 10 * 60;
+    let timerRemainingSeconds = 10 * 60;
+    let timerInterval = null;
+    let isTimerRunning = false;
+
+    function formatTimerText(totalSec) {
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      const displayEl = document.getElementById('timerDisplay');
+      const startBtn = document.getElementById('timerStartBtn');
+      const statusBadge = document.getElementById('timerStatusBadge');
+      const timerBox = document.getElementById('timerBox');
+
+      displayEl.textContent = formatTimerText(timerRemainingSeconds);
+
+      if (isTimerRunning) {
+        startBtn.textContent = '⏸ 一時停止';
+        startBtn.classList.add('running');
+        statusBadge.textContent = '計測中...';
+        statusBadge.style.color = '#15803d';
+        timerBox.classList.remove('finished');
+      } else {
+        startBtn.textContent = '▶ スタート';
+        startBtn.classList.remove('running');
+        statusBadge.textContent = timerRemainingSeconds === 0 ? '終了！' : '停止中';
+        statusBadge.style.color = timerRemainingSeconds === 0 ? '#b91c1c' : 'var(--text-muted)';
+      }
+    }
+
+    function setTimerMinutes(mins) {
+      stopTimerInterval();
+      timerInitialSeconds = mins * 60;
+      timerRemainingSeconds = timerInitialSeconds;
+      document.getElementById('timerBox').classList.remove('finished');
+      updateTimerUI();
+    }
+
+    function adjustTimerSeconds(deltaSec) {
+      const next = Math.max(60, Math.min(99 * 60, timerRemainingSeconds + deltaSec));
+      timerRemainingSeconds = next;
+      if (!isTimerRunning) {
+        timerInitialSeconds = next;
+      }
+      document.getElementById('timerBox').classList.remove('finished');
+      updateTimerUI();
+    }
+
+    function toggleTimer() {
+      if (isTimerRunning) {
+        stopTimerInterval();
+        updateTimerUI();
+      } else {
+        if (timerRemainingSeconds <= 0) {
+          timerRemainingSeconds = timerInitialSeconds;
+        }
+        document.getElementById('timerBox').classList.remove('finished');
+        isTimerRunning = true;
+        updateTimerUI();
+
+        timerInterval = setInterval(() => {
+          timerRemainingSeconds--;
+          if (timerRemainingSeconds <= 0) {
+            timerRemainingSeconds = 0;
+            stopTimerInterval();
+            document.getElementById('timerBox').classList.add('finished');
+            playWhistleSound();
+            showToast('タイマー終了！次のメニューへ切り替えましょう');
+          }
+          updateTimerUI();
+        }, 1000);
+      }
+    }
+
+    function stopTimerInterval() {
+      isTimerRunning = false;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function resetTimer() {
+      stopTimerInterval();
+      timerRemainingSeconds = timerInitialSeconds;
+      document.getElementById('timerBox').classList.remove('finished');
+      updateTimerUI();
+    }
+
+    function logTimerToMenu() {
+      const drillName = document.getElementById('timerDrillSelect').value || '練習メニュー';
+      const mins = Math.max(1, Math.round(timerInitialSeconds / 60));
+      addMenuRow(drillName, mins);
+    }
+
+    function playWhistleSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        // 2回のホイッスル風ビープ音（ピッ、ピー！）
+        [0, 0.28].forEach((offset, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(2800, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(2650, now + offset + (idx === 1 ? 0.45 : 0.18));
+
+          gain.gain.setValueAtTime(0.001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.35, now + offset + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + (idx === 1 ? 0.45 : 0.18));
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + (idx === 1 ? 0.46 : 0.19));
+        });
+      } catch (e) {
+        console.warn('Audio play blocked:', e);
+      }
+    }
+
+    /* ==========================================================================
+       TAB 2: 練習メニュー管理
+       ========================================================================== */
+    function renderMenuList() {
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      const list = document.getElementById('menuList');
+      list.innerHTML = '';
+
+      let totalMin = 0;
+
+      day.menus.forEach((item, index) => {
+        totalMin += Number(item.minutes) || 0;
+        const isFirst = index === 0;
+        const isLast = index === day.menus.length - 1;
+        const row = document.createElement('div');
+        row.className = 'menu-item-row';
+        row.innerHTML = `
+          <div class="order-btns">
+            <button type="button" class="btn-order" aria-label="上へ移動" ${isFirst ? 'disabled' : ''} onclick="moveMenuRow(${index}, -1)">↑</button>
+            <button type="button" class="btn-order" aria-label="下へ移動" ${isLast ? 'disabled' : ''} onclick="moveMenuRow(${index}, 1)">↓</button>
+          </div>
+          <input type="text" class="menu-name-input" value="${escapeHTML(item.name)}" placeholder="練習内容を入力" oninput="saveCurrentDay()">
+          <div style="display:flex; align-items:center; gap:4px;">
+            <input type="number" class="menu-min-input" value="${item.minutes}" min="0" max="300" step="5" oninput="saveCurrentDay()">
+            <span style="font-size:0.85rem; font-weight:700;">分</span>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" style="padding:0;" aria-label="削除" onclick="removeMenuRow(${index})">✕</button>
+        `;
+        list.appendChild(row);
+      });
+
+      const totalEl = document.getElementById('totalPracticeMinutes');
+      if (totalEl) totalEl.textContent = `合計: ${totalMin}分`;
+    }
+
+    function moveMenuRow(index, direction) {
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= day.menus.length) return;
+      const temp = day.menus[index];
+      day.menus[index] = day.menus[targetIndex];
+      day.menus[targetIndex] = temp;
+      saveLogsToStorage();
+      renderMenuList();
+    }
+
+    function addMenuRow(name = '', minutes = 15) {
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      day.menus.push({ name, minutes });
+      saveLogsToStorage();
+      renderMenuList();
+      showToast(`「${name || '新しい行'}」を追加しました`);
+    }
+
+    function removeMenuRow(index) {
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      day.menus.splice(index, 1);
+      saveLogsToStorage();
+      renderMenuList();
+    }
+
+    /* ==========================================================================
+       TAB 1: 今日の出欠管理（タップでステータス循環）
+       ========================================================================== */
+    function renderAttendanceGrid() {
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      const grid = document.getElementById('attendanceGrid');
+      grid.innerHTML = '';
+
+      let countPresent = 0;
+      let countLate = 0;
+      let countObserve = 0;
+      let countAbsent = 0;
+
+      // 全員の集計
+      roster.forEach(m => {
+        const st = day.attendance[m.id] || 'unmarked';
+        if (st === 'present') countPresent++;
+        else if (st === 'late') countLate++;
+        else if (st === 'observe') countObserve++;
+        else if (st === 'absent') countAbsent++;
+      });
+
+      // 表示フィルタ適用（名簿で設定した並び順をそのまま維持）
+      const filtered = roster
+        .filter(m => currentGenderFilter === 'all' || (m.gender || '男子') === currentGenderFilter);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<p style="color:var(--text-muted); grid-column:1/-1; padding:12px;">該当する部員がいません。「👥 部員名簿」タブから登録してください。</p>';
+      } else {
+        filtered.forEach(member => {
+          const status = day.attendance[member.id] || 'unmarked';
+          const genderLabel = member.gender || '男子';
+          const card = document.createElement('div');
+          card.className = 'student-card';
+          card.dataset.status = status;
+          card.dataset.memberId = member.id;
+          card.setAttribute('role', 'button');
+          card.innerHTML = `
+            <div class="student-meta">
+              <span>${escapeHTML(genderLabel)}・${member.grade}年</span>
+              <span>${escapeHTML(member.pos)}</span>
+            </div>
+            <div class="student-name">${escapeHTML(member.name)}</div>
+            <div class="student-status-label">${STATUS_LABELS[status]}</div>
+          `;
+          card.addEventListener('click', (e) => {
+            e.preventDefault();
+            toggleAttendance(member.id);
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      // ヘッダーと内訳の更新
+      document.getElementById('headerAttendanceBadge').innerHTML =
+        `出席: <span>${countPresent}</span> / ${roster.length}名`;
+      document.getElementById('statusBreakdown').textContent =
+        `出席: ${countPresent} / 遅刻・早退: ${countLate} / 見学: ${countObserve} / 欠席: ${countAbsent}`;
+    }
+
+    function toggleAttendance(memberId) {
+      const scrollY = window.scrollY;
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      const current = day.attendance[memberId] || 'unmarked';
+      const nextIndex = (STATUS_CYCLE.indexOf(current) + 1) % STATUS_CYCLE.length;
+      const nextStatus = STATUS_CYCLE[nextIndex];
+      day.attendance[memberId] = nextStatus;
+      saveLogsToStorage();
+
+      // 画面の再描画による上下ズレを防ぐため、タップされたカードと集計数字のみを直接更新
+      const card = document.querySelector(`.student-card[data-member-id="${memberId}"]`);
+      if (card) {
+        card.dataset.status = nextStatus;
+        const label = card.querySelector('.student-status-label');
+        if (label) label.textContent = STATUS_LABELS[nextStatus];
+      }
+      updateAttendanceCounters();
+
+      // iPadショートカット（Quick Look）等での勝手なスクロール補正を打ち消す
+      requestAnimationFrame(() => {
+        if (Math.abs(window.scrollY - scrollY) > 2) {
+          window.scrollTo({ top: scrollY, behavior: 'instant' });
+        }
+      });
+    }
+
+    function updateAttendanceCounters() {
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      let countPresent = 0;
+      let countLate = 0;
+      let countObserve = 0;
+      let countAbsent = 0;
+
+      roster.forEach(m => {
+        const st = day.attendance[m.id] || 'unmarked';
+        if (st === 'present') countPresent++;
+        else if (st === 'late') countLate++;
+        else if (st === 'observe') countObserve++;
+        else if (st === 'absent') countAbsent++;
+      });
+
+      const badge = document.getElementById('headerAttendanceBadge');
+      if (badge) badge.innerHTML = `出席: <span>${countPresent}</span> / ${roster.length}名`;
+      const breakdown = document.getElementById('statusBreakdown');
+      if (breakdown) breakdown.textContent = `出席: ${countPresent} / 遅刻・早退: ${countLate} / 見学: ${countObserve} / 欠席: ${countAbsent}`;
+    }
+
+    function markAllPresent() {
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      roster.forEach(m => {
+        day.attendance[m.id] = 'present';
+      });
+      saveLogsToStorage();
+      renderAttendanceGrid();
+      showToast('全員を「出席」にしました');
+    }
+
+    function resetDayAttendance() {
+      openModal(
+        '出欠のリセット',
+        'この日の出欠データをすべて「未入力」に戻しますか？',
+        () => {
+          const dateStr = getCurrentDateStr();
+          const day = ensureDayObject(dateStr);
+          day.attendance = {};
+          saveLogsToStorage();
+          renderAttendanceGrid();
+          showToast('出欠データをリセットしました');
+        }
+      );
+    }
+
+    function populatePairDropdowns() {
+      const backIds = ['lineup_back', 'pairA_back', 'pairB_back'];
+      const frontIds = ['lineup_front', 'pairA_front', 'pairB_front'];
+
+      const lineupRoster = roster.filter(m => (m.gender || '男子') === currentLineupGender);
+
+      const lineupBackSorted = [...lineupRoster].sort((a, b) => {
+        const aIsBack = a.pos === '後衛' ? 0 : 1;
+        const bIsBack = b.pos === '後衛' ? 0 : 1;
+        return aIsBack - bIsBack;
+      });
+      const lineupFrontSorted = [...lineupRoster].sort((a, b) => {
+        const aIsFront = a.pos === '前衛' ? 0 : 1;
+        const bIsFront = b.pos === '前衛' ? 0 : 1;
+        return aIsFront - bIsFront;
+      });
+
+      const backSorted = [...roster].sort((a, b) => {
+        const aIsBack = a.pos === '後衛' ? 0 : 1;
+        const bIsBack = b.pos === '後衛' ? 0 : 1;
+        return aIsBack - bIsBack;
+      });
+      const frontSorted = [...roster].sort((a, b) => {
+        const aIsFront = a.pos === '前衛' ? 0 : 1;
+        const bIsFront = b.pos === '前衛' ? 0 : 1;
+        return aIsFront - bIsFront;
+      });
+
+      backIds.forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const prev = sel.value;
+        const list = id === 'lineup_back' ? lineupBackSorted : backSorted;
+        sel.innerHTML = `<option value="">${id === 'lineup_back' ? '後衛を選択' : (id === 'pairB_back' ? '校内：後衛（左）' : '後衛（左）')}</option>`;
+        list.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m.name;
+          opt.textContent = `${m.name}（${m.grade}年・${m.pos}）`;
+          sel.appendChild(opt);
+        });
+        if (prev && list.some(m => m.name === prev)) sel.value = prev;
+      });
+
+      frontIds.forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const prev = sel.value;
+        const list = id === 'lineup_front' ? lineupFrontSorted : frontSorted;
+        sel.innerHTML = `<option value="">${id === 'lineup_front' ? '前衛を選択' : (id === 'pairB_front' ? '校内：前衛（右）' : '前衛（右）')}</option>`;
+        list.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m.name;
+          opt.textContent = `${m.name}（${m.grade}年・${m.pos}）`;
+          sel.appendChild(opt);
+        });
+        if (prev && list.some(m => m.name === prev)) sel.value = prev;
+      });
+
+      updatePairPresetDropdowns();
+    }
+
+    function updatePairPresetDropdowns() {
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      const pairs = day.pairs || [];
+
+      ['pairA_preset', 'pairB_preset'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const defaultLabel = id === 'pairA_preset' ? '★ 本日の決定ペアから選ぶ（任意）' : '★ 本日の決定ペアから選ぶ（校内戦）';
+        sel.innerHTML = `<option value="">${defaultLabel}</option>`;
+        pairs.forEach((p, idx) => {
+          const label = [p.back || '', p.front || ''].filter(Boolean).join('・');
+          const opt = document.createElement('option');
+          opt.value = label;
+          opt.textContent = `第${idx + 1}ペア：${label}${p.note ? '（' + p.note + '）' : ''}`;
+          sel.appendChild(opt);
+        });
+      });
+    }
+
+    function applyPresetToPair(side, pairLabel) {
+      if (!pairLabel) return;
+      const parts = pairLabel.split('・');
+      const backSel = document.getElementById(`pair${side}_back`);
+      const frontSel = document.getElementById(`pair${side}_front`);
+      const customInput = document.getElementById(`pair${side}_custom`);
+
+      if (parts.length === 2 && backSel && frontSel) {
+        backSel.value = parts[0];
+        frontSel.value = parts[1];
+        if (customInput) customInput.value = '';
+      } else if (customInput) {
+        customInput.value = pairLabel;
+      }
+    }
+
+    function addTodayPair() {
+      const back = document.getElementById('lineup_back').value;
+      const front = document.getElementById('lineup_front').value;
+      const note = document.getElementById('lineup_note').value.trim();
+
+      if (!back && !front) {
+        showToast('後衛と前衛を選択してください');
+        return;
+      }
+
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      day.pairs.push({
+        id: 'pair_' + Date.now(),
+        back,
+        front,
+        note
+      });
+
+      document.getElementById('lineup_back').value = '';
+      document.getElementById('lineup_front').value = '';
+      document.getElementById('lineup_note').value = '';
+
+      saveLogsToStorage();
+      renderTodayPairs();
+      updatePairPresetDropdowns();
+      showToast('本日のペアを追加しました');
+    }
+
+    function deleteTodayPair(pairId) {
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      day.pairs = (day.pairs || []).filter(p => p.id !== pairId);
+      saveLogsToStorage();
+      renderTodayPairs();
+      updatePairPresetDropdowns();
+    }
+
+    function clearTodayPairs() {
+      openModal(
+        'ペア編成のリセット',
+        'この日に登録したペア一覧をすべて消去しますか？',
+        () => {
+          const dateStr = getCurrentDateStr();
+          const day = ensureDayObject(dateStr);
+          day.pairs = [];
+          saveLogsToStorage();
+          renderTodayPairs();
+          updatePairPresetDropdowns();
+          showToast('ペア一覧をリセットしました');
+        }
+      );
+    }
+
+    function renderTodayPairs() {
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      const container = document.getElementById('todayPairList');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (!day.pairs || day.pairs.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem; grid-column:1/-1;">まだペアは登録されていません。上の「後衛（左）・前衛（右）」からペアを作成できます。</p>';
+        return;
+      }
+
+      day.pairs.forEach((p, idx) => {
+        const pairName = [p.back || '（後衛未定）', p.front || '（前衛未定）'].join(' ・ ');
+        const card = document.createElement('div');
+        card.className = 'lineup-card';
+        card.innerHTML = `
+          <div style="min-width:0;">
+            <div style="display:flex; align-items:center; gap:6px; margin-bottom:2px;">
+              <span class="lineup-badge">第${idx + 1}ペア</span>
+              ${p.note ? `<span style="font-size:0.8rem; font-weight:700; color:var(--court-green-dark);">${escapeHTML(p.note)}</span>` : ''}
+            </div>
+            <div style="font-weight:800; font-size:1.02rem; color:var(--text-main);">
+              ${escapeHTML(pairName)}
+            </div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">
+              後衛：${escapeHTML(p.back || '未定')} ／ 前衛：${escapeHTML(p.front || '未定')}
+            </div>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" style="padding:0 10px;" onclick="deleteTodayPair('${p.id}')">削除</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function addMatchRecord() {
+      const aBack  = document.getElementById('pairA_back').value;
+      const aFront = document.getElementById('pairA_front').value;
+      const aCustom = document.getElementById('pairA_custom').value.trim();
+
+      const bBack  = document.getElementById('pairB_back').value;
+      const bFront = document.getElementById('pairB_front').value;
+      const bCustom = document.getElementById('pairB_custom').value.trim();
+
+      const pairAName = aCustom || [aBack, aFront].filter(Boolean).join('・');
+      const pairBName = bCustom || [bBack, bFront].filter(Boolean).join('・');
+
+      if (!pairAName || !pairBName) {
+        showToast('ペアAと対戦相手の両方を入力・選択してください');
+        return;
+      }
+
+      const format = document.getElementById('matchFormat').value;
+      const scoreA = parseInt(document.getElementById('scoreA').value, 10) || 0;
+      const scoreB = parseInt(document.getElementById('scoreB').value, 10) || 0;
+      const memo   = document.getElementById('matchMemo').value.trim();
+
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      day.matches.push({
+        id: 'match_' + Date.now(),
+        pairA: pairAName,
+        pairB: pairBName,
+        format,
+        scoreA,
+        scoreB,
+        memo
+      });
+
+      // 入力欄リセット
+      document.getElementById('pairA_preset').value = '';
+      document.getElementById('pairB_preset').value = '';
+      document.getElementById('pairA_custom').value = '';
+      document.getElementById('pairB_custom').value = '';
+      document.getElementById('matchMemo').value = '';
+
+      saveLogsToStorage();
+      renderMatchList();
+      showToast('試合結果を記録しました');
+    }
+
+    function deleteMatchRecord(matchId) {
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      day.matches = day.matches.filter(m => m.id !== matchId);
+      saveLogsToStorage();
+      renderMatchList();
+      showToast('試合記録を削除しました');
+    }
+
+    function renderMatchList() {
+      const dateStr = getCurrentDateStr();
+      const day = ensureDayObject(dateStr);
+      const container = document.getElementById('matchList');
+      container.innerHTML = '';
+
+      if (!day.matches || day.matches.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.92rem;">まだ本日の試合記録はありません。</p>';
+        return;
+      }
+
+      day.matches.forEach(m => {
+        let badgeClass = 'draw';
+        let resultText = '引き分け';
+        if (m.scoreA > m.scoreB) {
+          badgeClass = 'win';
+          resultText = '勝ち';
+        } else if (m.scoreA < m.scoreB) {
+          badgeClass = 'lose';
+          resultText = '負け';
+        }
+
+        const card = document.createElement('div');
+        card.className = 'match-card';
+        card.innerHTML = `
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+              <span class="match-result-badge ${badgeClass}">${resultText}</span>
+              <strong style="font-size:1.05rem;">${escapeHTML(m.pairA)}</strong>
+              <span style="font-weight:900; font-size:1.15rem; color:var(--court-green-dark);">${m.scoreA} - ${m.scoreB}</span>
+              <strong style="font-size:1.05rem;">${escapeHTML(m.pairB)}</strong>
+              <span style="font-size:0.82rem; color:var(--text-muted);">（${escapeHTML(m.format)}）</span>
+            </div>
+            ${m.memo ? `<div style="font-size:0.88rem; color:var(--text-muted);">メモ：${escapeHTML(m.memo)}</div>` : ''}
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" onclick="deleteMatchRecord('${m.id}')">削除</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    /* ==========================================================================
+       TAB 4: 部員名簿管理
+       ========================================================================== */
+    function renderRoster() {
+      const tbody = document.getElementById('rosterTableBody');
+      const datalist = document.getElementById('memberNameList');
+      tbody.innerHTML = '';
+      datalist.innerHTML = '';
+
+      roster.forEach((m, index) => {
+        // 記録者入力候補にも追加
+        const opt = document.createElement('option');
+        opt.value = m.name;
+        datalist.appendChild(opt);
+
+        const isFirst = index === 0;
+        const isLast = index === roster.length - 1;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>
+            <div class="order-btns">
+              <button type="button" class="btn-order" aria-label="上へ移動" ${isFirst ? 'disabled' : ''} onclick="moveMemberOrder(${index}, -1)">↑</button>
+              <button type="button" class="btn-order" aria-label="下へ移動" ${isLast ? 'disabled' : ''} onclick="moveMemberOrder(${index}, 1)">↓</button>
+            </div>
+          </td>
+          <td>
+            <select style="min-height:36px; padding:4px 8px; width:auto;" onchange="updateMemberGender('${m.id}', this.value)">
+              <option value="男子" ${(m.gender || '男子') === '男子' ? 'selected' : ''}>男子</option>
+              <option value="女子" ${m.gender === '女子' ? 'selected' : ''}>女子</option>
+            </select>
+          </td>
+          <td><strong>${m.grade}年</strong></td>
+          <td>${escapeHTML(m.name)}</td>
+          <td>
+            <select style="min-height:36px; padding:4px 8px; width:auto;" onchange="updateMemberPos('${m.id}', this.value)">
+              <option value="前衛" ${m.pos === '前衛' ? 'selected' : ''}>前衛</option>
+              <option value="後衛" ${m.pos === '後衛' ? 'selected' : ''}>後衛</option>
+              <option value="未定" ${m.pos === '未定' ? 'selected' : ''}>未定</option>
+            </select>
+          </td>
+          <td>
+            <button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteMember('${m.id}', '${escapeHTML(m.name)}')">削除</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function moveMemberOrder(index, direction) {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= roster.length) return;
+      const temp = roster[index];
+      roster[index] = roster[targetIndex];
+      roster[targetIndex] = temp;
+      saveRosterToStorage();
+      renderRoster();
+      renderAttendanceGrid();
+    }
+
+    function sortRosterByGrade() {
+      roster.sort((a, b) => Number(b.grade) - Number(a.grade));
+      saveRosterToStorage();
+      renderRoster();
+      renderAttendanceGrid();
+      showToast('学年順（3年→1年）に整列しました');
+    }
+
+    function addMember() {
+      const nameInput = document.getElementById('newMemberName');
+      const gender = document.getElementById('newMemberGender').value;
+      const grade = document.getElementById('newMemberGrade').value;
+      const pos = document.getElementById('newMemberPos').value;
+      const name = nameInput.value.trim();
+
+      if (!name) {
+        showToast('部員の名前を入力してください');
+        return;
+      }
+
+      roster.push({
+        id: 'm_' + Date.now(),
+        name,
+        gender,
+        grade,
+        pos
+      });
+
+      nameInput.value = '';
+      saveRosterToStorage();
+      renderRoster();
+      renderAttendanceGrid();
+      showToast(`${name}さんを名簿に追加しました`);
+    }
+
+    function updateMemberGender(memberId, newGender) {
+      const member = roster.find(m => m.id === memberId);
+      if (member) {
+        member.gender = newGender;
+        saveRosterToStorage();
+        renderAttendanceGrid();
+      }
+    }
+
+    function updateMemberPos(memberId, newPos) {
+      const member = roster.find(m => m.id === memberId);
+      if (member) {
+        member.pos = newPos;
+        saveRosterToStorage();
+        renderAttendanceGrid();
+      }
+    }
+
+    function confirmDeleteMember(memberId, name) {
+      openModal(
+        '部員の削除',
+        `「${name}」さんを部員名簿から削除しますか？`,
+        () => {
+          roster = roster.filter(m => m.id !== memberId);
+          saveRosterToStorage();
+          renderRoster();
+          renderAttendanceGrid();
+          showToast('削除しました');
+        }
+      );
+    }
+
+    function confirmClearSampleRoster() {
+      openModal(
+        '名簿の全消去',
+        '現在登録されている部員名簿をすべて消去しますか？（※過去の活動日誌テキスト自体は残ります）',
+        () => {
+          roster = [];
+          saveRosterToStorage();
+          renderRoster();
+          renderAttendanceGrid();
+          showToast('名簿をすべて消去しました');
+        }
+      );
+    }
+
+    /* ==========================================================================
+       TAB 5: 提出用テキスト出力・CSV・バックアップ
+       ========================================================================== */
+    function generateReportText(dateStr) {
+      const day = ensureDayObject(dateStr);
+
+      // ステータスごとの名前リスト作成
+      const groups = { present: [], late: [], observe: [], absent: [] };
+      roster.forEach(m => {
+        const st = day.attendance[m.id];
+        if (groups[st]) {
+          groups[st].push(`${m.name}(${m.grade}年)`);
+        }
+      });
+
+      const menuLines = (day.menus && day.menus.length > 0)
+        ? day.menus.map((m, i) => `  ${i + 1}. ${m.name}（${m.minutes}分）`).join('\n')
+        : '  （未記入）';
+
+      const pairLines = (day.pairs && day.pairs.length > 0)
+        ? day.pairs.map((p, i) => `  第${i + 1}ペア：${[p.back || '未定', p.front || '未定'].join('・')}${p.note ? '（' + p.note + '）' : ''}`).join('\n')
+        : '  （ペア登録なし）';
+
+      const matchLines = (day.matches && day.matches.length > 0)
+        ? day.matches.map(m => {
+            const res = m.scoreA > m.scoreB ? '○' : (m.scoreA < m.scoreB ? '●' : '△');
+            return `  ${res} ${m.pairA} ${m.scoreA}-${m.scoreB} ${m.pairB} [${m.format}]${m.memo ? ' ※' + m.memo : ''}`;
+          }).join('\n')
+        : '  （試合記録なし）';
+
+      return [
+        `【ソフトテニス部 活動日誌】`,
+        `■ 日付：${dateStr} / 天気：${day.weather}`,
+        `■ 活動内容：${day.activityType || '学校練習'} / 場所：${day.place}`,
+        `■ 記録者：${day.writer || '未記入'}`,
+        ``,
+        `■ 出欠状況（出席 ${groups.present.length}名 / 全${roster.length}名）`,
+        `・出席：${groups.present.join('、') || 'なし'}`,
+        `・遅刻/早退：${groups.late.join('、') || 'なし'}`,
+        `・見学/ケガ：${groups.observe.join('、') || 'なし'}`,
+        `・欠席：${groups.absent.join('、') || 'なし'}`,
+        ``,
+        `■ 本日のペア編成（後衛・前衛）`,
+        pairLines,
+        ``,
+        `■ 今日の目標・テーマ`,
+        `  ${day.goal || '（未記入）'}`,
+        ``,
+        `■ 練習メニュー`,
+        menuLines,
+        ``,
+        `■ 試合・ペア結果`,
+        matchLines,
+        ``,
+        `■ 気づき・反省・連絡事項`,
+        `  ${day.reflection || '（未記入）'}`
+      ].join('\n');
+    }
+
+    function updateExportPreview() {
+      const text = generateReportText(getCurrentDateStr());
+      document.getElementById('exportPreview').value = text;
+    }
+
+    function copyReportText() {
+      const textarea = document.getElementById('exportPreview');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('日誌テキストをコピーしました！そのまま貼り付けできます');
+      } catch (err) {
+        showToast('コピーに失敗しました。手動で選択してコピーしてください');
+      }
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('historyList');
+      container.innerHTML = '';
+
+      const dates = Object.keys(logs).sort().reverse();
+      if (dates.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted);">保存された日誌はまだありません。</p>';
+        return;
+      }
+
+      dates.forEach(d => {
+        const day = logs[d];
+        const presentCount = Object.values(day.attendance || {}).filter(v => v === 'present').length;
+        const matchCount = (day.matches || []).length;
+
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        item.innerHTML = `
+          <div>
+            <strong>${d}</strong>【${escapeHTML(day.activityType || '学校練習')}】（${day.weather || ''} / ${day.place || ''}）
+            <div style="font-size:0.88rem; color:var(--text-muted); margin-top:2px;">
+              出席: ${presentCount}名 / 試合数: ${matchCount}試合 / 目標: ${escapeHTML(day.goal || '未記入')}
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="jumpToDate('${d}')">この日を開く</button>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function jumpToDate(dateStr) {
+      document.getElementById('logDate').value = dateStr;
+      loadDayData(dateStr);
+      switchTab('attendance');
+      showToast(`${dateStr} の日誌を表示しました`);
+    }
+
+    function downloadCSV() {
+      const dates = Object.keys(logs).sort();
+      const rows = [['日付', '天気', '活動内容', '場所', '出席人数', '目標', '練習メニュー', '試合結果', '反省・連絡', '記録者']];
+
+      dates.forEach(d => {
+        const day = logs[d];
+        const presentCount = Object.values(day.attendance || {}).filter(v => v === 'present').length;
+        const menuStr = (day.menus || []).map(m => `${m.name}(${m.minutes}分)`).join(' / ');
+        const matchStr = (day.matches || []).map(m => `${m.pairA} ${m.scoreA}-${m.scoreB} ${m.pairB}`).join(' / ');
+        rows.push([
+          d,
+          day.weather || '',
+          day.activityType || '学校練習',
+          day.place || '',
+          presentCount,
+          day.goal || '',
+          menuStr,
+          matchStr,
+          (day.reflection || '').replace(/\n/g, ' '),
+          day.writer || ''
+        ]);
+      });
+
+      const csvContent = '\uFEFF' + rows.map(r =>
+        r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')
+      ).join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ソフトテニス部_活動日誌_${getTodayStr()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSVファイルをダウンロードしました');
+    }
+
+    function exportBackupJSON() {
+      const backup = { roster, logs, exportedAt: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ソフトテニス部_バックアップ_${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('バックアップファイルを保存しました');
+    }
+
+    function copyBackupText() {
+      const backup = { roster, logs, exportedAt: new Date().toISOString() };
+      const text = JSON.stringify(backup);
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, 999999);
+      try {
+        document.execCommand('copy');
+        showToast('バックアップ用データをコピーしました！Safari側で「文字から復元」を押してください');
+      } catch (e) {
+        showToast('コピーに失敗しました');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function openRestoreTextModal() {
+      document.getElementById('restoreTextInput').value = '';
+      document.getElementById('restoreTextModal').classList.add('open');
+    }
+
+    function closeRestoreTextModal() {
+      document.getElementById('restoreTextModal').classList.remove('open');
+    }
+
+    function executeRestoreFromText() {
+      const raw = document.getElementById('restoreTextInput').value.trim();
+      if (!raw) {
+        showToast('テキストを貼り付けてください');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed.roster && parsed.logs) {
+          roster = parsed.roster;
+          logs = parsed.logs;
+          saveRosterToStorage();
+          saveLogsToStorage();
+          renderRoster();
+          loadDayData(getCurrentDateStr());
+          renderHistoryList();
+          closeRestoreTextModal();
+          showToast('文字からデータを復元しました！');
+        } else {
+          showToast('正しいバックアップデータではありません');
+        }
+      } catch (err) {
+        showToast('データの形式が正しくありません');
+      }
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.roster && parsed.logs) {
+            roster = parsed.roster;
+            logs = parsed.logs;
+            saveRosterToStorage();
+            saveLogsToStorage();
+            renderRoster();
+            loadDayData(getCurrentDateStr());
+            renderHistoryList();
+            showToast('バックアップからデータを復元しました！');
+          } else {
+            showToast('正しいバックアップファイルではありません');
+          }
+        } catch (err) {
+          showToast('ファイルの読み込みに失敗しました');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadOfflineApp() {
+      const cloneDoc = document.documentElement.cloneNode(true);
+      cloneDoc.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === 'attendance');
+      });
+      cloneDoc.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === 'tab-attendance');
+      });
+
+      const htmlContent = '<!DOCTYPE html>\n' + cloneDoc.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ソフトテニス部_活動日誌_オフライン版.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('オフライン用アプリ本体（HTML）を保存しました！');
+    }
+
+    /* ==========================================================================
+       ユーティリティ（トースト・モーダル・XSS対策）
+       ========================================================================== */
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2800);
+    }
+
+    function openModal(title, message, onConfirm) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMessage').textContent = message;
+      modalCallback = onConfirm;
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('confirmModal').classList.remove('open');
+      modalCallback = null;
+    }
+
+    const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+    if (modalConfirmBtn) {
+      modalConfirmBtn.addEventListener('click', () => {
+        if (modalCallback) modalCallback();
+        closeModal();
+      });
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
